@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { format } from "date-fns";
+const BASE_URL = import.meta.env.VITE_SOCKET_URL;
+const API_URL = import.meta.env.VITE_API_URL;
 
 const BookingDetailsPage = () => {
   const { id } = useParams();
@@ -50,9 +52,9 @@ const BookingDetailsPage = () => {
     const fetchBookingAndList = async () => {
       try {
         // Fetch all bookings for pagination
-        const allBookingsResponse = await axios.get("http://localhost:5000/api/receptionBookings");
+        const allBookingsResponse = await axios.get(`${API_URL}/receptionBookings`);
         setAllBookings(allBookingsResponse.data);
-        
+
         // Find current booking index
         const currentIndex = allBookingsResponse.data.findIndex(b => b._id === id);
         setCurrentBookingIndex(currentIndex);
@@ -64,19 +66,19 @@ const BookingDetailsPage = () => {
         let response;
         try {
           response = await axios.get(
-            `http://localhost:5000/api/receptionBookings/${id}`
+            `${API_URL}/receptionBookings/${id}`
           );
         } catch (receptionError) {
           // If not found in reception bookings, try online bookings
           console.log('Not found in reception bookings, trying online bookings...');
           response = await axios.get(
-            `http://localhost:5000/api/bookings/${id}`
+            `${API_URL}/bookings/${id}`
           );
-          
+
           // If it's an online booking, we might need to fetch online bookings for pagination too
           if (allBookingsResponse.data.length === 0) {
             try {
-              const onlineBookingsResponse = await axios.get("http://localhost:5000/api/bookings");
+              const onlineBookingsResponse = await axios.get(`${API_URL}/bookings`);
               setAllBookings(onlineBookingsResponse.data);
               const onlineCurrentIndex = onlineBookingsResponse.data.findIndex(b => b._id === id);
               setCurrentBookingIndex(onlineCurrentIndex);
@@ -85,7 +87,7 @@ const BookingDetailsPage = () => {
             }
           }
         }
-        
+
         console.log('Booking data fetched:', response.data);
         setBooking(response.data);
         setStatus(response.data.status);
@@ -157,7 +159,7 @@ const BookingDetailsPage = () => {
     const handleKeyPress = (event) => {
       // Only handle key presses if no modal is open and we're not editing
       if (showEditModal || showDeleteModal || showStatusModal || showJumpModal || isEditing) return;
-      
+
       if (event.key === 'ArrowLeft' && canNavigatePrevious) {
         navigateToPreviousBooking();
       } else if (event.key === 'ArrowRight' && canNavigateNext) {
@@ -174,7 +176,7 @@ const BookingDetailsPage = () => {
   const handleStatusUpdate = async () => {
     try {
       const response = await axios.patch(
-        `http://localhost:5000/api/receptionBookings/${id}`,
+        `${API_URL}/receptionBookings/${id}`,
         { status }
       );
       setBooking({ ...booking, status, updatedAt: new Date() });
@@ -201,7 +203,7 @@ const BookingDetailsPage = () => {
 
   const handleDelete = async () => {
     try {
-      await axios.delete(`http://localhost:5000/api/receptionBookings/${id}`);
+      await axios.delete(`${API_URL}/receptionBookings/${id}`);
       navigate("/receptionist/bookingsList", {
         state: { message: "Booking deleted successfully" },
       });
@@ -220,10 +222,10 @@ const BookingDetailsPage = () => {
   // Edit booking functions
   const fetchAvailableRooms = async () => {
     if (!adminDetails.checkIn || !adminDetails.checkOut) return;
-    
+
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/receptionRooms/available?checkIn=${adminDetails.checkIn}&checkOut=${adminDetails.checkOut}`
+        `${API_URL}/receptionRooms/available?checkIn=${adminDetails.checkIn}&checkOut=${adminDetails.checkOut}`
       );
       setAvailableRooms(response.data);
     } catch (error) {
@@ -236,9 +238,9 @@ const BookingDetailsPage = () => {
     try {
       const checkInFormatted = new Date(checkIn).toISOString().slice(0, 16);
       const checkOutFormatted = new Date(checkOut).toISOString().slice(0, 16);
-      
+
       const response = await axios.get(
-        `http://localhost:5000/api/receptionRooms/available?checkIn=${checkInFormatted}&checkOut=${checkOutFormatted}`
+        `${API_URL}/receptionRooms/available?checkIn=${checkInFormatted}&checkOut=${checkOutFormatted}`
       );
       setAvailableRooms(response.data);
     } catch (error) {
@@ -276,7 +278,7 @@ const BookingDetailsPage = () => {
     if (!selectedRoomType || !acType || !packageType) return 0;
 
     let basePrice = 0;
-    
+
     // Room type pricing
     const roomPrices = {
       "Single Room": 3000,
@@ -313,7 +315,7 @@ const BookingDetailsPage = () => {
 
   const initializeEditBooking = (bookingData) => {
     setEditingBooking(bookingData);
-    
+
     // Populate form with booking data
     setAdminDetails({
       name: bookingData.guestDetails?.name || bookingData.fullName || "",
@@ -323,24 +325,24 @@ const BookingDetailsPage = () => {
       checkIn: new Date(bookingData.bookingDetails?.checkIn || bookingData.checkIn).toISOString().slice(0, 16),
       checkOut: new Date(bookingData.bookingDetails?.checkOut || bookingData.checkOut).toISOString().slice(0, 16),
     });
-    
+
     setSelectedRoomType(bookingData.bookingDetails?.roomType || bookingData.roomType || "");
     setSelectedRoom(bookingData.bookingDetails?.roomNumber || bookingData.roomNumber || "");
     setAcType(bookingData.bookingDetails?.acType || "AC");
     setPackageType(bookingData.bookingDetails?.packageType || "normal");
     setDayNightType(bookingData.bookingDetails?.dayNightType || "");
-    
+
     // Handle additional note from multiple sources
-    const additionalNoteValue = bookingData.bookingDetails?.additionalNote || 
-                               bookingData.originalData?.specialRequests || 
-                               bookingData.specialRequests || "";
+    const additionalNoteValue = bookingData.bookingDetails?.additionalNote ||
+      bookingData.originalData?.specialRequests ||
+      bookingData.specialRequests || "";
     setAdditionalNote(additionalNoteValue);
-    
+
     setPaymentType(bookingData.paymentDetails?.paymentType || "cash");
     setAdvanceAmount(bookingData.paymentDetails?.advanceAmount || 0);
     setTotalAmount(bookingData.paymentDetails?.totalAmount || 0);
     setRemainingAmount(bookingData.paymentDetails?.remainingAmount || 0);
-    
+
     setShowEditModal(true);
   };
 
@@ -382,34 +384,34 @@ const BookingDetailsPage = () => {
     console.log('Booking data:', bookingData);
 
     try {
-      const response = await axios.put(`http://localhost:5000/api/receptionBookings/${editingBooking._id}`, bookingData);
-      
+      const response = await axios.put(`${API_URL}/receptionBookings/${editingBooking._id}`, bookingData);
+
       // Close edit modal first
       setShowEditModal(false);
       setEditingBooking(null);
       resetForm();
-      
+
       // Show success modal
       setStatusModalMessage("Booking has been updated successfully!");
       setShowStatusModal(true);
-      
+
       // Refresh the booking data - check which endpoint to use based on current booking type
       let bookingResponse;
       if (booking.bookingType === "online") {
         // For online bookings, first try receptionBookings (which handles both), fallback to bookings
         try {
-          bookingResponse = await axios.get(`http://localhost:5000/api/receptionBookings/${id}`);
+          bookingResponse = await axios.get(`${API_URL}/receptionBookings/${id}`);
         } catch (error) {
-          bookingResponse = await axios.get(`http://localhost:5000/api/bookings/${id}`);
+          bookingResponse = await axios.get(`${API_URL}/bookings/${id}`);
         }
       } else {
-        bookingResponse = await axios.get(`http://localhost:5000/api/receptionBookings/${id}`);
+        bookingResponse = await axios.get(`${API_URL}/receptionBookings/${id}`);
       }
       setBooking(bookingResponse.data);
     } catch (error) {
       console.error("Error updating booking:", error);
       console.error("Error response:", error);
-      
+
       // Show error modal instead of alert
       setStatusModalMessage(`Error updating booking: ${error.response?.data?.error || error.message}`);
       setShowStatusModal(true);
@@ -489,7 +491,7 @@ const BookingDetailsPage = () => {
           </div>
         </div>
       )}
-      
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Delete Confirmation Modal */}
         {showDeleteModal && (
@@ -527,7 +529,7 @@ const BookingDetailsPage = () => {
               <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
                 <h3 className="text-2xl font-bold text-white">Edit Booking</h3>
               </div>
-              
+
               <div className="p-8 space-y-8">
                 {/* Guest Details */}
                 <div>
@@ -542,14 +544,13 @@ const BookingDetailsPage = () => {
                         name="name"
                         value={adminDetails.name}
                         onChange={handleInputChange}
-                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                          errors.name ? "border-red-500" : "border-gray-200"
-                        }`}
+                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.name ? "border-red-500" : "border-gray-200"
+                          }`}
                         placeholder="Enter full name"
                       />
                       {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
                     </div>
-                    
+
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Mobile Number
@@ -559,14 +560,13 @@ const BookingDetailsPage = () => {
                         name="mobile"
                         value={adminDetails.mobile}
                         onChange={handleInputChange}
-                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                          errors.mobile ? "border-red-500" : "border-gray-200"
-                        }`}
+                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.mobile ? "border-red-500" : "border-gray-200"
+                          }`}
                         placeholder="Enter mobile number"
                       />
                       {errors.mobile && <p className="text-red-500 text-sm mt-1">{errors.mobile}</p>}
                     </div>
-                    
+
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Email
@@ -576,14 +576,13 @@ const BookingDetailsPage = () => {
                         name="email"
                         value={adminDetails.email}
                         onChange={handleInputChange}
-                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                          errors.email ? "border-red-500" : "border-gray-200"
-                        }`}
+                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.email ? "border-red-500" : "border-gray-200"
+                          }`}
                         placeholder="Enter email address"
                       />
                       {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
                     </div>
-                    
+
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         WhatsApp
@@ -613,13 +612,12 @@ const BookingDetailsPage = () => {
                         name="checkIn"
                         value={adminDetails.checkIn}
                         onChange={handleInputChange}
-                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                          errors.checkIn ? "border-red-500" : "border-gray-200"
-                        }`}
+                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.checkIn ? "border-red-500" : "border-gray-200"
+                          }`}
                       />
                       {errors.checkIn && <p className="text-red-500 text-sm mt-1">{errors.checkIn}</p>}
                     </div>
-                    
+
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Check-Out Date & Time
@@ -629,9 +627,8 @@ const BookingDetailsPage = () => {
                         name="checkOut"
                         value={adminDetails.checkOut}
                         onChange={handleInputChange}
-                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                          errors.checkOut ? "border-red-500" : "border-gray-200"
-                        }`}
+                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.checkOut ? "border-red-500" : "border-gray-200"
+                          }`}
                       />
                       {errors.checkOut && <p className="text-red-500 text-sm mt-1">{errors.checkOut}</p>}
                     </div>
@@ -652,9 +649,8 @@ const BookingDetailsPage = () => {
                           setSelectedRoomType(e.target.value);
                           setSelectedRoom(""); // Reset room selection when room type changes
                         }}
-                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                          errors.selectedRoomType ? "border-red-500" : "border-gray-200"
-                        }`}
+                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.selectedRoomType ? "border-red-500" : "border-gray-200"
+                          }`}
                       >
                         <option value="">Select Room Type</option>
                         <option value="Single Room">Single Room</option>
@@ -663,7 +659,7 @@ const BookingDetailsPage = () => {
                       </select>
                       {errors.selectedRoomType && <p className="text-red-500 text-sm mt-1">{errors.selectedRoomType}</p>}
                     </div>
-                    
+
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Room Number
@@ -671,9 +667,8 @@ const BookingDetailsPage = () => {
                       <select
                         value={selectedRoom}
                         onChange={(e) => setSelectedRoom(e.target.value)}
-                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                          errors.selectedRoom ? "border-red-500" : "border-gray-200"
-                        }`}
+                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.selectedRoom ? "border-red-500" : "border-gray-200"
+                          }`}
                         disabled={!selectedRoomType}
                       >
                         <option value="">
@@ -696,7 +691,7 @@ const BookingDetailsPage = () => {
                       </select>
                       {errors.selectedRoom && <p className="text-red-500 text-sm mt-1">{errors.selectedRoom}</p>}
                     </div>
-                    
+
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         AC Type
@@ -704,9 +699,8 @@ const BookingDetailsPage = () => {
                       <select
                         value={acType}
                         onChange={(e) => setAcType(e.target.value)}
-                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                          errors.acType ? "border-red-500" : "border-gray-200"
-                        }`}
+                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.acType ? "border-red-500" : "border-gray-200"
+                          }`}
                       >
                         <option value="">Select AC Type</option>
                         <option value="AC">AC</option>
@@ -728,9 +722,8 @@ const BookingDetailsPage = () => {
                       <select
                         value={packageType}
                         onChange={(e) => setPackageType(e.target.value)}
-                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                          errors.packageType ? "border-red-500" : "border-gray-200"
-                        }`}
+                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.packageType ? "border-red-500" : "border-gray-200"
+                          }`}
                       >
                         <option value="">Select Package</option>
                         <option value="normal">Room Only (Normal)</option>
@@ -740,7 +733,7 @@ const BookingDetailsPage = () => {
                       </select>
                       {errors.packageType && <p className="text-red-500 text-sm mt-1">{errors.packageType}</p>}
                     </div>
-                    
+
                     {packageType === "normal" && (
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -749,9 +742,8 @@ const BookingDetailsPage = () => {
                         <select
                           value={dayNightType}
                           onChange={(e) => setDayNightType(e.target.value)}
-                          className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                            errors.dayNightType ? "border-red-500" : "border-gray-200"
-                          }`}
+                          className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.dayNightType ? "border-red-500" : "border-gray-200"
+                            }`}
                         >
                           <option value="">Select Type</option>
                           <option value="day">Day (30% Discount)</option>
@@ -788,9 +780,8 @@ const BookingDetailsPage = () => {
                       <select
                         value={paymentType}
                         onChange={(e) => setPaymentType(e.target.value)}
-                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                          errors.paymentType ? "border-red-500" : "border-gray-200"
-                        }`}
+                        className={`w-full border-2 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.paymentType ? "border-red-500" : "border-gray-200"
+                          }`}
                       >
                         <option value="">Select Payment Type</option>
                         <option value="cash">Cash</option>
@@ -799,7 +790,7 @@ const BookingDetailsPage = () => {
                       </select>
                       {errors.paymentType && <p className="text-red-500 text-sm mt-1">{errors.paymentType}</p>}
                     </div>
-                    
+
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Total Amount
@@ -812,7 +803,7 @@ const BookingDetailsPage = () => {
                         placeholder="Auto-calculated"
                       />
                     </div>
-                    
+
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Advance Amount
@@ -827,7 +818,7 @@ const BookingDetailsPage = () => {
                         max={totalAmount}
                       />
                     </div>
-                    
+
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Remaining Amount
@@ -872,13 +863,12 @@ const BookingDetailsPage = () => {
         {showStatusModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-white rounded-xl p-8 max-w-md w-full mx-4 shadow-2xl transform transition-all">
-              <h3 className={`text-2xl font-bold mb-4 ${
-                statusModalMessage.includes("Error") || statusModalMessage.includes("❌") 
-                  ? "text-red-600" 
-                  : "text-green-600"
-              }`}>
-                {statusModalMessage.includes("Error") || statusModalMessage.includes("❌") 
-                  ? "Error!" 
+              <h3 className={`text-2xl font-bold mb-4 ${statusModalMessage.includes("Error") || statusModalMessage.includes("❌")
+                ? "text-red-600"
+                : "text-green-600"
+                }`}>
+                {statusModalMessage.includes("Error") || statusModalMessage.includes("❌")
+                  ? "Error!"
                   : "Success!"
                 }
               </h3>
@@ -888,11 +878,10 @@ const BookingDetailsPage = () => {
               <div className="flex justify-end">
                 <button
                   onClick={() => setShowStatusModal(false)}
-                  className={`px-6 py-3 text-white font-semibold rounded-lg transition-colors duration-200 shadow-lg ${
-                    statusModalMessage.includes("Error") || statusModalMessage.includes("❌")
-                      ? "bg-red-500 hover:bg-red-600"
-                      : "bg-blue-500 hover:bg-blue-600"
-                  }`}
+                  className={`px-6 py-3 text-white font-semibold rounded-lg transition-colors duration-200 shadow-lg ${statusModalMessage.includes("Error") || statusModalMessage.includes("❌")
+                    ? "bg-red-500 hover:bg-red-600"
+                    : "bg-blue-500 hover:bg-blue-600"
+                    }`}
                 >
                   OK
                 </button>
@@ -910,11 +899,10 @@ const BookingDetailsPage = () => {
               </h1>
               {booking.bookingType && (
                 <span
-                  className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold ${
-                    booking.bookingType === "online"
-                      ? "bg-gradient-to-r from-blue-100 to-blue-200 text-blue-800 border border-blue-300"
-                      : "bg-gradient-to-r from-green-100 to-green-200 text-green-800 border border-green-300"
-                  }`}
+                  className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold ${booking.bookingType === "online"
+                    ? "bg-gradient-to-r from-blue-100 to-blue-200 text-blue-800 border border-blue-300"
+                    : "bg-gradient-to-r from-green-100 to-green-200 text-green-800 border border-green-300"
+                    }`}
                 >
                   {booking.bookingType === "online"
                     ? "Online Booking"
@@ -952,18 +940,17 @@ const BookingDetailsPage = () => {
               <button
                 onClick={navigateToPreviousBooking}
                 disabled={!canNavigatePrevious}
-                className={`flex items-center px-6 py-3 rounded-lg font-semibold transition-all duration-200 ${
-                  canNavigatePrevious
-                    ? "bg-blue-500 hover:bg-blue-600 text-white hover:shadow-md"
-                    : "bg-gray-200 text-gray-400 cursor-not-allowed"
-                }`}
+                className={`flex items-center px-6 py-3 rounded-lg font-semibold transition-all duration-200 ${canNavigatePrevious
+                  ? "bg-blue-500 hover:bg-blue-600 text-white hover:shadow-md"
+                  : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                  }`}
               >
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
                 Previous Booking
               </button>
-              
+
               <div className="flex items-center space-x-4">
                 <div className="text-center">
                   <p className="text-sm text-gray-500 font-medium">
@@ -971,7 +958,7 @@ const BookingDetailsPage = () => {
                   </p>
                   <div className="mt-2">
                     <div className="bg-gray-200 rounded-full h-2 w-48">
-                      <div 
+                      <div
                         className="bg-blue-500 h-2 rounded-full transition-all duration-300"
                         style={{ width: `${((currentBookingIndex + 1) / allBookings.length) * 100}%` }}
                       ></div>
@@ -986,15 +973,14 @@ const BookingDetailsPage = () => {
                   Jump to...
                 </button>
               </div>
-              
+
               <button
                 onClick={navigateToNextBooking}
                 disabled={!canNavigateNext}
-                className={`flex items-center px-6 py-3 rounded-lg font-semibold transition-all duration-200 ${
-                  canNavigateNext
-                    ? "bg-blue-500 hover:bg-blue-600 text-white hover:shadow-md"
-                    : "bg-gray-200 text-gray-400 cursor-not-allowed"
-                }`}
+                className={`flex items-center px-6 py-3 rounded-lg font-semibold transition-all duration-200 ${canNavigateNext
+                  ? "bg-blue-500 hover:bg-blue-600 text-white hover:shadow-md"
+                  : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                  }`}
               >
                 Next Booking
                 <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1002,16 +988,16 @@ const BookingDetailsPage = () => {
                 </svg>
               </button>
             </div>
-            
+
             {/* Quick navigation info */}
             <div className="mt-4 pt-4 border-t border-gray-100">
               <div className="flex justify-between items-center text-sm text-gray-600">
                 <div className="flex items-center">
                   {canNavigatePrevious && (
                     <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full font-medium">
-                      Previous: {allBookings[currentBookingIndex - 1]?.guestDetails?.name || 
-                                allBookings[currentBookingIndex - 1]?.fullName || 
-                                `Booking #${allBookings[currentBookingIndex - 1]?._id?.slice(-6)}`}
+                      Previous: {allBookings[currentBookingIndex - 1]?.guestDetails?.name ||
+                        allBookings[currentBookingIndex - 1]?.fullName ||
+                        `Booking #${allBookings[currentBookingIndex - 1]?._id?.slice(-6)}`}
                     </span>
                   )}
                 </div>
@@ -1021,9 +1007,9 @@ const BookingDetailsPage = () => {
                   </span>
                   {canNavigateNext && (
                     <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full font-medium">
-                      Next: {allBookings[currentBookingIndex + 1]?.guestDetails?.name || 
-                             allBookings[currentBookingIndex + 1]?.fullName || 
-                             `Booking #${allBookings[currentBookingIndex + 1]?._id?.slice(-6)}`}
+                      Next: {allBookings[currentBookingIndex + 1]?.guestDetails?.name ||
+                        allBookings[currentBookingIndex + 1]?.fullName ||
+                        `Booking #${allBookings[currentBookingIndex + 1]?._id?.slice(-6)}`}
                     </span>
                   )}
                 </div>
@@ -1247,8 +1233,8 @@ const BookingDetailsPage = () => {
                         Day/Night Type
                       </p>
                       <p className="text-xl text-gray-800 font-medium group-hover:text-green-600 transition-colors">
-                        {booking.bookingDetails.dayNightType.charAt(0).toUpperCase() + 
-                         booking.bookingDetails.dayNightType.slice(1)}
+                        {booking.bookingDetails.dayNightType.charAt(0).toUpperCase() +
+                          booking.bookingDetails.dayNightType.slice(1)}
                         {booking.bookingDetails.dayNightType === "day" && (
                           <span className="ml-2 text-sm text-green-600 font-semibold">(30% Discount)</span>
                         )}
@@ -1256,22 +1242,22 @@ const BookingDetailsPage = () => {
                     </div>
                   )}
                 </div>
-                
+
                 {/* Additional Note - Show if exists */}
-                {(booking.bookingDetails?.additionalNote || 
-                  booking.originalData?.specialRequests || 
+                {(booking.bookingDetails?.additionalNote ||
+                  booking.originalData?.specialRequests ||
                   booking.specialRequests) && (
-                  <div className="mt-6 p-4 bg-blue-50 rounded-xl border border-blue-200">
-                    <p className="text-sm font-semibold text-blue-700 uppercase tracking-wide mb-2">
-                      Additional Note / Special Requests
-                    </p>
-                    <p className="text-gray-800 leading-relaxed">
-                      {booking.bookingDetails?.additionalNote || 
-                       booking.originalData?.specialRequests || 
-                       booking.specialRequests}
-                    </p>
-                  </div>
-                )}
+                    <div className="mt-6 p-4 bg-blue-50 rounded-xl border border-blue-200">
+                      <p className="text-sm font-semibold text-blue-700 uppercase tracking-wide mb-2">
+                        Additional Note / Special Requests
+                      </p>
+                      <p className="text-gray-800 leading-relaxed">
+                        {booking.bookingDetails?.additionalNote ||
+                          booking.originalData?.specialRequests ||
+                          booking.specialRequests}
+                      </p>
+                    </div>
+                  )}
               </div>
             </div>
 
@@ -1300,7 +1286,7 @@ const BookingDetailsPage = () => {
                           </p>
                         </div>
                         <a
-                          href={`http://localhost:5000${booking.documentPath || booking.originalData?.document}`}
+                          href={`${BASE_URL}${booking.documentPath || booking.originalData?.document}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white font-semibold rounded-xl transition-all duration-200 hover:shadow-lg transform hover:-translate-y-1"
@@ -1329,7 +1315,7 @@ const BookingDetailsPage = () => {
               </div>
               <div className="p-8">
                 {booking.bookingType === "reception" &&
-                booking.paymentDetails ? (
+                  booking.paymentDetails ? (
                   <div className="space-y-6">
                     <div className="group">
                       <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">
@@ -1459,20 +1445,19 @@ const BookingDetailsPage = () => {
                         Current Status
                       </p>
                       <span
-                        className={`inline-flex items-center px-6 py-3 rounded-xl text-lg font-semibold ${
-                          booking.status === "confirmed"
-                            ? "bg-gradient-to-r from-green-100 to-green-200 text-green-800 border-2 border-green-300"
-                            : booking.status === "cancelled" ||
-                              booking.status === "rejected"
+                        className={`inline-flex items-center px-6 py-3 rounded-xl text-lg font-semibold ${booking.status === "confirmed"
+                          ? "bg-gradient-to-r from-green-100 to-green-200 text-green-800 border-2 border-green-300"
+                          : booking.status === "cancelled" ||
+                            booking.status === "rejected"
                             ? "bg-gradient-to-r from-red-100 to-red-200 text-red-800 border-2 border-red-300"
                             : booking.status === "checked-in"
-                            ? "bg-gradient-to-r from-blue-100 to-blue-200 text-blue-800 border-2 border-blue-300"
-                            : booking.status === "checked-out"
-                            ? "bg-gradient-to-r from-purple-100 to-purple-200 text-purple-800 border-2 border-purple-300"
-                            : booking.status === "pending"
-                            ? "bg-gradient-to-r from-yellow-100 to-yellow-200 text-yellow-800 border-2 border-yellow-300"
-                            : "bg-gradient-to-r from-gray-100 to-gray-200 text-gray-800 border-2 border-gray-300"
-                        }`}
+                              ? "bg-gradient-to-r from-blue-100 to-blue-200 text-blue-800 border-2 border-blue-300"
+                              : booking.status === "checked-out"
+                                ? "bg-gradient-to-r from-purple-100 to-purple-200 text-purple-800 border-2 border-purple-300"
+                                : booking.status === "pending"
+                                  ? "bg-gradient-to-r from-yellow-100 to-yellow-200 text-yellow-800 border-2 border-yellow-300"
+                                  : "bg-gradient-to-r from-gray-100 to-gray-200 text-gray-800 border-2 border-gray-300"
+                          }`}
                       >
                         {booking.status.charAt(0).toUpperCase() +
                           booking.status.slice(1)}

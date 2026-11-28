@@ -8,6 +8,8 @@ import {
   isSameDay,
   parseISO,
 } from "date-fns";
+const BASE_URL = import.meta.env.VITE_SOCKET_URL;
+const API_URL = import.meta.env.VITE_API_URL;
 
 const BookingCalendar = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -34,7 +36,7 @@ const BookingCalendar = () => {
     const fetchBookings = async () => {
       try {
         const response = await fetch(
-          "http://localhost:5000/api/receptionBookings"
+          `${API_URL}/receptionBookings`
         );
         const data = await response.json();
         setBookings(data);
@@ -242,13 +244,12 @@ const BookingCalendar = () => {
                         </div>
                         <span
                           className={`px-2 py-1 text-xs rounded-full 
-                          ${
-                            bookingData.status === "confirmed"
+                          ${bookingData.status === "confirmed"
                               ? "bg-green-100 text-green-800"
                               : bookingData.status === "checked-in"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-gray-100 text-gray-800"
-                          }`}
+                                ? "bg-blue-100 text-blue-800"
+                                : "bg-gray-100 text-gray-800"
+                            }`}
                         >
                           {bookingData.status}
                         </span>

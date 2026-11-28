@@ -1,4 +1,6 @@
 import React from 'react';
+const API_URL = import.meta.env.VITE_API_URI;
+const BASE_URL = import.meta.env.VITE_SOCKET_URL;
 
 const RoomCard = ({ room, onEdit }) => {
   // Calculate availability based on unavailablePeriod and today
@@ -29,7 +31,7 @@ const RoomCard = ({ room, onEdit }) => {
       {room.images?.[0] && (
         <div className="relative h-48 overflow-hidden">
           <img
-            src={`http://localhost:5000${room.images[0]}`}
+            src={`${BASE_URL}${room.images[0]}`}
             alt={`Room ${room.roomNumber}`}
             className="w-full h-full object-cover"
           />
@@ -41,9 +43,8 @@ const RoomCard = ({ room, onEdit }) => {
       <div className="p-4">
         <div className="flex justify-between items-start mb-2">
           <h3 className="text-lg font-semibold">Room {room.roomNumber}</h3>
-          <span className={`px-2 py-1 rounded-full text-xs ${
-            isAvailable ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-          }`}>
+          <span className={`px-2 py-1 rounded-full text-xs ${isAvailable ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+            }`}>
             {availabilityText}
           </span>
         </div>
@@ -51,7 +52,7 @@ const RoomCard = ({ room, onEdit }) => {
           • {room.type} • {room.acOption === 'Flexible' ? 'AC/Non-AC' : room.acOption}
         </p>
         <p className="text-gray-600 mb-1">
-          • LKR {room.pricePerNight ? Number(room.pricePerNight).toFixed(2) : '0.00'}/night 
+          • LKR {room.pricePerNight ? Number(room.pricePerNight).toFixed(2) : '0.00'}/night
           • LKR {room.pricePerDay ? Number(room.pricePerDay).toFixed(2) : '0.00'}/day
         </p>
         {room.description && (

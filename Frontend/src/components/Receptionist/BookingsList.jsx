@@ -3,6 +3,8 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
+const BASE_URL = import.meta.env.VITE_SOCKET_URL;
+const API_URL = import.meta.env.VITE_API_URL
 
 const BookingsList = () => {
   const [bookings, setBookings] = useState([]);
@@ -18,12 +20,12 @@ const BookingsList = () => {
   const [currentBookingDetails, setCurrentBookingDetails] = useState(null);
   const [statusEdit, setStatusEdit] = useState('');
   const [statusEditId, setStatusEditId] = useState(null);
-  
+
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalPages, setTotalPages] = useState(0);
-  
+
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -40,12 +42,12 @@ const BookingsList = () => {
     if (booking.bookingType) {
       return booking.bookingType;
     }
-    
+
     // If booking has paymentProof, it's likely an online booking
     if (booking.paymentProof) {
       return 'Online';
     }
-    
+
     // If booking was created without payment proof, it's likely a reception booking
     return 'Reception';
   };
@@ -80,7 +82,7 @@ const BookingsList = () => {
       console.log('Calculating totalAmount:', { guestCount, baseRate, calculated });
       return calculated;
     }
-    
+
     // For reception bookings, use totalAmount if available, otherwise 0
     const amount = booking.totalAmount || 0;
     console.log('Reception booking amount:', amount);
@@ -95,7 +97,7 @@ const BookingsList = () => {
   // Helper function to format date in M/D/YYYY format
   const formatDate = (dateValue) => {
     if (!dateValue) return 'N/A';
-    
+
     let date;
     if (typeof dateValue === 'string') {
       // Handle both ISO strings and simple date strings
@@ -103,10 +105,10 @@ const BookingsList = () => {
     } else {
       date = dateValue;
     }
-    
+
     // Check if date is valid
     if (isNaN(date.getTime())) return 'Invalid Date';
-    
+
     // Format as M/D/YYYY (e.g., "7/12/2025")
     return date.toLocaleDateString('en-US', {
       month: 'numeric',
@@ -120,48 +122,48 @@ const BookingsList = () => {
     if (timeValue) {
       return timeValue;
     }
-    
+
     if (dateValue) {
       const date = new Date(dateValue);
       if (!isNaN(date.getTime())) {
-        return date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       }
     }
-    
+
     return 'N/A';
   };
 
   // Helper function to build proper image URLs
   const buildImageUrl = (imagePath) => {
     if (!imagePath) return null;
-    
+
     // If it's already a full URL, return as is
     if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
       return imagePath;
     }
-    
+
     // If it's a base64 data URL, return as is
     if (imagePath.startsWith('data:')) {
       return imagePath;
     }
-    
+
     // If it starts with uploads/, remove it since we'll add it
     const cleanPath = imagePath.startsWith('uploads/') ? imagePath.substring(8) : imagePath;
-    
+
     // Build the full URL
-    return `http://localhost:5000/uploads/${cleanPath}`;
+    return `${BASE_URL}/uploads/${cleanPath}`;
   };
 
   const fetchBookings = async () => {
     try {
       setLoading(true);
       setError('');
-      let url = 'http://localhost:5000/api/poolBookings';
-      
+      let url = `${API_URL}/poolBookings`;
+
       // Fetch all bookings without filters
       const res = await axios.get(url);
       let bookingsData = Array.isArray(res.data.bookings) ? res.data.bookings : [];
-      
+
       setAllBookings(bookingsData);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to fetch bookings');
@@ -176,7 +178,7 @@ const BookingsList = () => {
 
     // Apply BookingID search filter
     if (searchBookingId.trim()) {
-      filteredData = filteredData.filter(booking => 
+      filteredData = filteredData.filter(booking =>
         booking.bookingId && booking.bookingId.toLowerCase().includes(searchBookingId.toLowerCase())
       );
     }
@@ -188,7 +190,7 @@ const BookingsList = () => {
         return bookingStatus === filterStatus;
       });
     }
-    
+
     // Apply type filter
     if (filterType) {
       filteredData = filteredData.filter(booking => {
@@ -196,12 +198,12 @@ const BookingsList = () => {
         return bookingType.toLowerCase() === filterType.toLowerCase();
       });
     }
-    
+
     // Apply date filter
     if (filterDate) {
       const selectedDate = new Date(filterDate);
       selectedDate.setHours(0, 0, 0, 0);
-      
+
       filteredData = filteredData.filter(booking => {
         // Check both date and checkIn fields
         let bookingDate = null;
@@ -210,7 +212,7 @@ const BookingsList = () => {
         } else if (booking.date) {
           bookingDate = new Date(booking.date);
         }
-        
+
         if (bookingDate) {
           bookingDate.setHours(0, 0, 0, 0);
           return bookingDate.getTime() === selectedDate.getTime();
@@ -247,7 +249,7 @@ const BookingsList = () => {
     const value = e.target.value;
     setSearchBookingId(value);
     setCurrentPage(1); // Reset to first page when searching
-    
+
     // If search is cleared, show all bookings immediately
     if (value === '') {
       // This will trigger the useEffect to recalculate filtered bookings
@@ -275,7 +277,7 @@ const BookingsList = () => {
 
   const saveStatusChange = async () => {
     try {
-      await axios.put(`http://localhost:5000/api/poolBookings/${statusEditId}`, {
+      await axios.put(`${API_URL}/poolBookings/${statusEditId}`, {
         status: statusEdit
       });
       fetchBookings();
@@ -289,14 +291,14 @@ const BookingsList = () => {
 
   const renderPaymentProof = (proof) => {
     if (!proof) return <span className="text-gray-500">No proof uploaded</span>;
-    
+
     if (typeof proof === 'string') {
       if (proof.startsWith('data:')) {
         // Base64 encoded image
         return (
-          <img 
-            src={proof} 
-            alt="Payment proof" 
+          <img
+            src={proof}
+            alt="Payment proof"
             className="max-w-full h-auto max-h-64 rounded-lg border border-gray-300"
             onError={(e) => {
               console.error('Base64 image failed to load');
@@ -310,9 +312,9 @@ const BookingsList = () => {
         // PDF file
         const fullUrl = buildImageUrl(proof);
         return (
-          <a 
-            href={fullUrl} 
-            target="_blank" 
+          <a
+            href={fullUrl}
+            target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
           >
@@ -325,9 +327,9 @@ const BookingsList = () => {
         console.log('Loading image:', { original: proof, fullUrl }); // Debug logging
         return (
           <div className="relative">
-            <img 
-              src={fullUrl} 
-              alt="Payment proof" 
+            <img
+              src={fullUrl}
+              alt="Payment proof"
               className="max-w-full h-auto max-h-64 rounded-lg border border-gray-300 shadow-sm"
               onError={(e) => {
                 console.error('Image failed to load:', { original: proof, fullUrl, error: e });
@@ -338,16 +340,16 @@ const BookingsList = () => {
                 console.log('Image loaded successfully:', fullUrl);
               }}
             />
-            <div 
+            <div
               className="hidden bg-red-50 border border-red-200 rounded-lg p-4 text-center"
             >
               <span className="text-red-600">❌ Image failed to load</span>
               <br />
               <span className="text-sm text-gray-600">File: {proof}</span>
               <br />
-              <a 
-                href={fullUrl} 
-                target="_blank" 
+              <a
+                href={fullUrl}
+                target="_blank"
                 rel="noopener noreferrer"
                 className="text-blue-600 hover:underline text-sm"
               >
@@ -361,9 +363,9 @@ const BookingsList = () => {
       const url = URL.createObjectURL(proof);
       if (proof.type === 'application/pdf') {
         return (
-          <a 
-            href={url} 
-            target="_blank" 
+          <a
+            href={url}
+            target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
           >
@@ -372,20 +374,20 @@ const BookingsList = () => {
         );
       } else {
         return (
-          <img 
-            src={url} 
-            alt="Payment proof" 
+          <img
+            src={url}
+            alt="Payment proof"
             className="max-w-full h-auto max-h-64 rounded-lg border border-gray-300 shadow-sm"
           />
         );
       }
     }
-    
+
     return <span className="text-gray-500">Unsupported file type</span>;
   };
 
   const formatStatus = (status) => {
-    switch(status) {
+    switch (status) {
       case 'notAccepted':
         return 'Not Accepted';
       case 'done':
@@ -424,42 +426,42 @@ const BookingsList = () => {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                 />
                 <button
-                  onClick={() => {setSearchBookingId(''); setCurrentPage(1);}}
+                  onClick={() => { setSearchBookingId(''); setCurrentPage(1); }}
                   className="text-blue-600 hover:text-blue-800 text-sm whitespace-nowrap px-2"
                 >
                   Clear
                 </button>
               </div>
             </div>
-            
+
             {/* Filter by Date */}
             <div className="flex flex-col space-y-2">
               <label className="text-gray-700 text-sm font-medium">Filter by Date:</label>
               <div className="flex items-center space-x-2">
                 <DatePicker
                   selected={filterDate}
-                  onChange={date => {setFilterDate(date); setCurrentPage(1);}}
+                  onChange={date => { setFilterDate(date); setCurrentPage(1); }}
                   dateFormat="MMMM d, yyyy"
                   placeholderText="Select a date"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                   isClearable
                 />
                 <button
-                  onClick={() => {setFilterDate(null); setCurrentPage(1);}}
+                  onClick={() => { setFilterDate(null); setCurrentPage(1); }}
                   className="text-blue-600 hover:text-blue-800 text-sm whitespace-nowrap px-2"
                 >
                   Clear
                 </button>
               </div>
             </div>
-            
+
             {/* Filter by Status */}
             <div className="flex flex-col space-y-2">
               <label className="text-gray-700 text-sm font-medium">Filter by Status:</label>
               <div className="flex items-center space-x-2">
                 <select
                   value={filterStatus}
-                  onChange={(e) => {setFilterStatus(e.target.value); setCurrentPage(1);}}
+                  onChange={(e) => { setFilterStatus(e.target.value); setCurrentPage(1); }}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                 >
                   <option value="">All Statuses</option>
@@ -469,21 +471,21 @@ const BookingsList = () => {
                   <option value="done">Done</option>
                 </select>
                 <button
-                  onClick={() => {setFilterStatus(''); setCurrentPage(1);}}
+                  onClick={() => { setFilterStatus(''); setCurrentPage(1); }}
                   className="text-blue-600 hover:text-blue-800 text-sm whitespace-nowrap px-2"
                 >
                   Clear
                 </button>
               </div>
             </div>
-            
+
             {/* Filter by Type */}
             <div className="flex flex-col space-y-2">
               <label className="text-gray-700 text-sm font-medium">Filter by Type:</label>
               <div className="flex items-center space-x-2">
                 <select
                   value={filterType}
-                  onChange={(e) => {setFilterType(e.target.value); setCurrentPage(1);}}
+                  onChange={(e) => { setFilterType(e.target.value); setCurrentPage(1); }}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                 >
                   <option value="">All Types</option>
@@ -491,7 +493,7 @@ const BookingsList = () => {
                   <option value="Online">Online</option>
                 </select>
                 <button
-                  onClick={() => {setFilterType(''); setCurrentPage(1);}}
+                  onClick={() => { setFilterType(''); setCurrentPage(1); }}
                   className="text-blue-600 hover:text-blue-800 text-sm whitespace-nowrap px-2"
                 >
                   Clear
@@ -499,7 +501,7 @@ const BookingsList = () => {
               </div>
             </div>
           </div>
-          
+
           {/* Clear All Filters Button */}
           {(searchBookingId || filterDate || filterStatus || filterType) && (
             <div className="mt-4 pt-4 border-t border-gray-200">
@@ -563,380 +565,374 @@ const BookingsList = () => {
             ) : (
               <>
                 {/* Mobile and Tablet Card Layout */}
-            <div className="block xl:hidden space-y-3 sm:space-y-4 mb-6">
-              {bookings.map((booking, index) => (
-                <div key={`mobile-${booking._id}-${index}`} className="bg-white rounded-lg shadow-md p-3 sm:p-4 border border-gray-100 hover:shadow-lg transition-shadow">
-                  <div className="flex justify-between items-start mb-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs sm:text-sm font-bold text-blue-600 mb-1 truncate">{booking.bookingId || 'N/A'}</div>
-                      <div className="font-medium text-gray-900 text-sm sm:text-base truncate">{booking.fullName || booking.name}</div>
-                      <div className="text-xs sm:text-sm text-gray-500 truncate">{booking.phoneNumber || booking.phone}</div>
-                    </div>
-                    <span className={`px-2 py-1 text-xs rounded-full whitespace-nowrap ml-2 ${
-                      booking.status === 'approved' ? 'bg-green-100 text-green-800' :
-                      booking.status === 'notAccepted' ? 'bg-red-100 text-red-800' :
-                      booking.status === 'done' ? 'bg-blue-100 text-blue-800' :
-                      'bg-yellow-100 text-yellow-800'
-                    }`}>
-                      {formatStatus(booking.status || 'pending')}
-                    </span>
-                  </div>
-                  
-                  {/* Tablet responsive grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm mb-3">
-                    <div className="flex justify-between sm:flex-col sm:justify-start items-center sm:items-start">
-                      <span className="text-gray-600 font-medium">Date:</span>
-                      <span className="text-right sm:text-left">{formatDate(booking.date || booking.checkIn)}</span>
-                    </div>
-                    <div className="flex justify-between sm:flex-col sm:justify-start items-center sm:items-start">
-                      <span className="text-gray-600 font-medium">Time:</span>
-                      <span className="text-right sm:text-left">{formatTime(booking.checkInTime, booking.checkIn)}</span>
-                    </div>
-                    <div className="flex justify-between sm:flex-col sm:justify-start items-center sm:items-start">
-                      <span className="text-gray-600 font-medium">Type:</span>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        getBookingType(booking) === 'Online' ? 'bg-purple-100 text-purple-800' : 'bg-orange-100 text-orange-800'
-                      }`}>
-                        {getBookingType(booking)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between sm:flex-col sm:justify-start items-center sm:items-start">
-                      <span className="text-gray-600 font-medium">People:</span>
-                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        {getGuestCount(booking)} {getGuestCount(booking) === 1 ? 'person' : 'people'}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <div className="pt-3 border-t border-gray-200">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-xs sm:text-sm font-medium text-gray-700">Payment Details</span>
-                      <span className="text-sm sm:text-base font-bold text-green-600">Rs.{getTotalAmount(booking)}</span>
-                    </div>
-                    
-                    {getBookingType(booking) === 'Online' && (!booking.totalAmount || booking.totalAmount === 0) ? (
-                      <div className="bg-blue-50 rounded-lg p-2 sm:p-3 border border-blue-200">
-                        <div className="text-xs text-blue-700 font-medium mb-1">
-                          💳 Online Booking - Calculated Amount
+                <div className="block xl:hidden space-y-3 sm:space-y-4 mb-6">
+                  {bookings.map((booking, index) => (
+                    <div key={`mobile-${booking._id}-${index}`} className="bg-white rounded-lg shadow-md p-3 sm:p-4 border border-gray-100 hover:shadow-lg transition-shadow">
+                      <div className="flex justify-between items-start mb-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-blue-600 mb-1 truncate">{booking.bookingId || 'N/A'}</div>
+                          <div className="font-medium text-gray-900 text-sm sm:text-base truncate">{booking.fullName || booking.name}</div>
+                          <div className="text-xs sm:text-sm text-gray-500 truncate">{booking.phoneNumber || booking.phone}</div>
                         </div>
-                        <div className="text-xs text-blue-600">
-                          {getGuestCount(booking)} person(s) × Rs.500 (2hrs base) = Rs.{getTotalAmount(booking)}
-                        </div>
-                        <div className="text-xs text-blue-600 mt-1">
-                          Payment to be collected at check-in
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="text-xs text-gray-600 space-y-1">
-                          <div className="flex justify-between">
-                            <span>Advance:</span>
-                            <span className="font-medium text-blue-600">Rs.{getAdvanceAmount(booking)}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span>Remaining:</span>
-                            <span className="font-medium text-orange-600">Rs.{getTotalAmount(booking) - getAdvanceAmount(booking)}</span>
-                          </div>
-                        </div>
-                        {getTotalAmount(booking) > 0 && (
-                          <div className="w-full bg-gray-200 rounded-full h-1.5 mt-2">
-                            <div 
-                              className="bg-green-500 h-1.5 rounded-full" 
-                              style={{ width: `${Math.max(((getAdvanceAmount(booking)) / getTotalAmount(booking)) * 100, 5)}%` }}
-                            ></div>
-                          </div>
-                        )}
-                      </>
-                    )}
-                    
-                    <button
-                      onClick={() => viewDetails(booking)}
-                      className="w-full mt-3 bg-blue-500 text-white px-3 py-2 rounded-md text-xs sm:text-sm hover:bg-blue-600 transition-colors"
-                    >
-                      View Details
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            
-            {/* Pagination Controls for Mobile/Tablet */}
-            {totalPages > 1 && (
-              <div className="xl:hidden mt-6 flex flex-col sm:flex-row justify-between items-center space-y-3 sm:space-y-0 bg-white rounded-lg shadow-md p-4">
-                {/* Items per page selector */}
-                <div className="flex items-center space-x-2 text-sm">
-                  <label className="text-gray-700">Items per page:</label>
-                  <select
-                    value={itemsPerPage}
-                    onChange={(e) => {
-                      setItemsPerPage(Number(e.target.value));
-                      setCurrentPage(1);
-                    }}
-                    className="px-2 py-1 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  >
-                    <option value={5}>5</option>
-                    <option value={10}>10</option>
-                    <option value={25}>25</option>
-                    <option value={50}>50</option>
-                  </select>
-                </div>
-
-                {/* Pagination buttons */}
-                <div className="flex items-center space-x-1">
-                  <button
-                    onClick={() => setCurrentPage(1)}
-                    disabled={currentPage === 1}
-                    className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
-                  >
-                    First
-                  </button>
-                  <button
-                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                    disabled={currentPage === 1}
-                    className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
-                  >
-                    Previous
-                  </button>
-                  
-                  {/* Page numbers */}
-                  <div className="flex items-center space-x-1">
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      let pageNum;
-                      if (totalPages <= 5) {
-                        pageNum = i + 1;
-                      } else if (currentPage <= 3) {
-                        pageNum = i + 1;
-                      } else if (currentPage >= totalPages - 2) {
-                        pageNum = totalPages - 4 + i;
-                      } else {
-                        pageNum = currentPage - 2 + i;
-                      }
-                      
-                      return (
-                        <button
-                          key={pageNum}
-                          onClick={() => setCurrentPage(pageNum)}
-                          className={`px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm rounded-md ${
-                            currentPage === pageNum
-                              ? 'bg-blue-500 text-white'
-                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                          }`}
-                        >
-                          {pageNum}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  
-                  <button
-                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                    disabled={currentPage === totalPages}
-                    className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
-                  >
-                    Next
-                  </button>
-                  <button
-                    onClick={() => setCurrentPage(totalPages)}
-                    disabled={currentPage === totalPages}
-                    className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
-                  >
-                    Last
-                  </button>
-                </div>
-
-                {/* Page info */}
-                <div className="text-sm text-gray-600">
-                  Page {currentPage} of {totalPages}
-                </div>
-              </div>
-            )}
-
-            {/* Desktop and Large Tablet Table Layout */}
-            <div className="hidden xl:block bg-white rounded-lg shadow-md overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Booking ID</th>
-                      <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                      <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Check-in</th>
-                      <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                      <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">People</th>
-                      <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment Details</th>
-                      <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {bookings.map((booking, index) => (
-                      <tr key={`desktop-${booking._id}-${index}`} className="hover:bg-gray-50 transition-colors">
-                        <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm font-bold text-blue-600">{booking.bookingId || 'N/A'}</div>
-                        </td>
-                        <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm font-medium text-gray-900 max-w-32 xl:max-w-none truncate">{booking.fullName || booking.name}</div>
-                          <div className="text-sm text-gray-500 max-w-32 xl:max-w-none truncate">{booking.phoneNumber || booking.phone}</div>
-                        </td>
-                        <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">
-                            {formatDate(booking.date || booking.checkIn)}
-                          </div>
-                          <div className="text-sm text-gray-500">
-                            {formatTime(booking.checkInTime, booking.checkIn)}
-                          </div>
-                        </td>
-                        <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
-                          <span className={`px-2 py-1 text-xs rounded-full ${
-                            booking.status === 'approved' ? 'bg-green-100 text-green-800' :
-                            booking.status === 'notAccepted' ? 'bg-red-100 text-red-800' :
+                        <span className={`px-2 py-1 text-xs rounded-full whitespace-nowrap ml-2 ${booking.status === 'approved' ? 'bg-green-100 text-green-800' :
+                          booking.status === 'notAccepted' ? 'bg-red-100 text-red-800' :
                             booking.status === 'done' ? 'bg-blue-100 text-blue-800' :
-                            'bg-yellow-100 text-yellow-800'
+                              'bg-yellow-100 text-yellow-800'
                           }`}>
-                            {formatStatus(booking.status || 'pending')}
-                          </span>
-                        </td>
-                        <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
-                          <span className={`px-3 py-1 text-xs rounded-full font-medium ${
-                            getBookingType(booking) === 'Online' ? 'bg-purple-100 text-purple-800' : 'bg-orange-100 text-orange-800'
-                          }`}>
+                          {formatStatus(booking.status || 'pending')}
+                        </span>
+                      </div>
+
+                      {/* Tablet responsive grid */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm mb-3">
+                        <div className="flex justify-between sm:flex-col sm:justify-start items-center sm:items-start">
+                          <span className="text-gray-600 font-medium">Date:</span>
+                          <span className="text-right sm:text-left">{formatDate(booking.date || booking.checkIn)}</span>
+                        </div>
+                        <div className="flex justify-between sm:flex-col sm:justify-start items-center sm:items-start">
+                          <span className="text-gray-600 font-medium">Time:</span>
+                          <span className="text-right sm:text-left">{formatTime(booking.checkInTime, booking.checkIn)}</span>
+                        </div>
+                        <div className="flex justify-between sm:flex-col sm:justify-start items-center sm:items-start">
+                          <span className="text-gray-600 font-medium">Type:</span>
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getBookingType(booking) === 'Online' ? 'bg-purple-100 text-purple-800' : 'bg-orange-100 text-orange-800'
+                            }`}>
                             {getBookingType(booking)}
                           </span>
-                        </td>
-                        <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center space-x-2">
-                            <span className="px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                              {getGuestCount(booking)} {getGuestCount(booking) === 1 ? 'person' : 'people'}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-4 xl:px-6 py-4">
-                          {getBookingType(booking) === 'Online' && booking.totalAmount === undefined ? (
-                            <div className="bg-blue-50 rounded-lg p-2 xl:p-3 border border-blue-200 max-w-xs">
-                              <div className="text-sm font-medium text-gray-900 mb-1">
-                                Total: <span className="text-green-600">Rs.{getTotalAmount(booking)}</span>
-                              </div>
-                              <div className="text-xs text-blue-600">
-                                {getGuestCount(booking)} person(s) × Rs.500 (2hrs)
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="space-y-1 max-w-xs">
-                              <div className="text-sm font-medium text-gray-900">
-                                Total: <span className="text-green-600">Rs.{getTotalAmount(booking)}</span>
-                              </div>
-                              <div className="text-xs text-gray-600">
-                                Advance: <span className="font-medium text-blue-600">Rs.{getAdvanceAmount(booking)}</span>
-                              </div>
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
-                          <div className="flex space-x-2">
-                            <button
-                              onClick={() => viewDetails(booking)}
-                              className="bg-blue-500 text-white px-3 py-1 rounded-md text-xs hover:bg-blue-600 transition-colors"
-                            >
-                              View
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            
-            {/* Pagination Controls */}
-            {totalPages > 1 && (
-              <div className="mt-6 flex flex-col sm:flex-row justify-between items-center space-y-3 sm:space-y-0 bg-white rounded-lg shadow-md p-4">
-                {/* Items per page selector */}
-                <div className="flex items-center space-x-2 text-sm">
-                  <label className="text-gray-700">Items per page:</label>
-                  <select
-                    value={itemsPerPage}
-                    onChange={(e) => {
-                      setItemsPerPage(Number(e.target.value));
-                      setCurrentPage(1);
-                    }}
-                    className="px-2 py-1 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  >
-                    <option value={5}>5</option>
-                    <option value={10}>10</option>
-                    <option value={25}>25</option>
-                    <option value={50}>50</option>
-                  </select>
-                </div>
+                        </div>
+                        <div className="flex justify-between sm:flex-col sm:justify-start items-center sm:items-start">
+                          <span className="text-gray-600 font-medium">People:</span>
+                          <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            {getGuestCount(booking)} {getGuestCount(booking) === 1 ? 'person' : 'people'}
+                          </span>
+                        </div>
+                      </div>
 
-                {/* Pagination buttons */}
-                <div className="flex items-center space-x-1">
-                  <button
-                    onClick={() => setCurrentPage(1)}
-                    disabled={currentPage === 1}
-                    className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
-                  >
-                    First
-                  </button>
-                  <button
-                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                    disabled={currentPage === 1}
-                    className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
-                  >
-                    Previous
-                  </button>
-                  
-                  {/* Page numbers */}
-                  <div className="flex items-center space-x-1">
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      let pageNum;
-                      if (totalPages <= 5) {
-                        pageNum = i + 1;
-                      } else if (currentPage <= 3) {
-                        pageNum = i + 1;
-                      } else if (currentPage >= totalPages - 2) {
-                        pageNum = totalPages - 4 + i;
-                      } else {
-                        pageNum = currentPage - 2 + i;
-                      }
-                      
-                      return (
+                      <div className="pt-3 border-t border-gray-200">
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-xs sm:text-sm font-medium text-gray-700">Payment Details</span>
+                          <span className="text-sm sm:text-base font-bold text-green-600">Rs.{getTotalAmount(booking)}</span>
+                        </div>
+
+                        {getBookingType(booking) === 'Online' && (!booking.totalAmount || booking.totalAmount === 0) ? (
+                          <div className="bg-blue-50 rounded-lg p-2 sm:p-3 border border-blue-200">
+                            <div className="text-xs text-blue-700 font-medium mb-1">
+                              💳 Online Booking - Calculated Amount
+                            </div>
+                            <div className="text-xs text-blue-600">
+                              {getGuestCount(booking)} person(s) × Rs.500 (2hrs base) = Rs.{getTotalAmount(booking)}
+                            </div>
+                            <div className="text-xs text-blue-600 mt-1">
+                              Payment to be collected at check-in
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="text-xs text-gray-600 space-y-1">
+                              <div className="flex justify-between">
+                                <span>Advance:</span>
+                                <span className="font-medium text-blue-600">Rs.{getAdvanceAmount(booking)}</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Remaining:</span>
+                                <span className="font-medium text-orange-600">Rs.{getTotalAmount(booking) - getAdvanceAmount(booking)}</span>
+                              </div>
+                            </div>
+                            {getTotalAmount(booking) > 0 && (
+                              <div className="w-full bg-gray-200 rounded-full h-1.5 mt-2">
+                                <div
+                                  className="bg-green-500 h-1.5 rounded-full"
+                                  style={{ width: `${Math.max(((getAdvanceAmount(booking)) / getTotalAmount(booking)) * 100, 5)}%` }}
+                                ></div>
+                              </div>
+                            )}
+                          </>
+                        )}
+
                         <button
-                          key={pageNum}
-                          onClick={() => setCurrentPage(pageNum)}
-                          className={`px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm rounded-md ${
-                            currentPage === pageNum
-                              ? 'bg-blue-500 text-white'
-                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                          }`}
+                          onClick={() => viewDetails(booking)}
+                          className="w-full mt-3 bg-blue-500 text-white px-3 py-2 rounded-md text-xs sm:text-sm hover:bg-blue-600 transition-colors"
                         >
-                          {pageNum}
+                          View Details
                         </button>
-                      );
-                    })}
-                  </div>
-                  
-                  <button
-                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                    disabled={currentPage === totalPages}
-                    className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
-                  >
-                    Next
-                  </button>
-                  <button
-                    onClick={() => setCurrentPage(totalPages)}
-                    disabled={currentPage === totalPages}
-                    className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
-                  >
-                    Last
-                  </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
-                {/* Page info */}
-                <div className="text-sm text-gray-600">
-                  Page {currentPage} of {totalPages}
+                {/* Pagination Controls for Mobile/Tablet */}
+                {totalPages > 1 && (
+                  <div className="xl:hidden mt-6 flex flex-col sm:flex-row justify-between items-center space-y-3 sm:space-y-0 bg-white rounded-lg shadow-md p-4">
+                    {/* Items per page selector */}
+                    <div className="flex items-center space-x-2 text-sm">
+                      <label className="text-gray-700">Items per page:</label>
+                      <select
+                        value={itemsPerPage}
+                        onChange={(e) => {
+                          setItemsPerPage(Number(e.target.value));
+                          setCurrentPage(1);
+                        }}
+                        className="px-2 py-1 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      >
+                        <option value={5}>5</option>
+                        <option value={10}>10</option>
+                        <option value={25}>25</option>
+                        <option value={50}>50</option>
+                      </select>
+                    </div>
+
+                    {/* Pagination buttons */}
+                    <div className="flex items-center space-x-1">
+                      <button
+                        onClick={() => setCurrentPage(1)}
+                        disabled={currentPage === 1}
+                        className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
+                      >
+                        First
+                      </button>
+                      <button
+                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                        disabled={currentPage === 1}
+                        className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
+                      >
+                        Previous
+                      </button>
+
+                      {/* Page numbers */}
+                      <div className="flex items-center space-x-1">
+                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                          let pageNum;
+                          if (totalPages <= 5) {
+                            pageNum = i + 1;
+                          } else if (currentPage <= 3) {
+                            pageNum = i + 1;
+                          } else if (currentPage >= totalPages - 2) {
+                            pageNum = totalPages - 4 + i;
+                          } else {
+                            pageNum = currentPage - 2 + i;
+                          }
+
+                          return (
+                            <button
+                              key={pageNum}
+                              onClick={() => setCurrentPage(pageNum)}
+                              className={`px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm rounded-md ${currentPage === pageNum
+                                ? 'bg-blue-500 text-white'
+                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                }`}
+                            >
+                              {pageNum}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                        disabled={currentPage === totalPages}
+                        className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
+                      >
+                        Next
+                      </button>
+                      <button
+                        onClick={() => setCurrentPage(totalPages)}
+                        disabled={currentPage === totalPages}
+                        className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
+                      >
+                        Last
+                      </button>
+                    </div>
+
+                    {/* Page info */}
+                    <div className="text-sm text-gray-600">
+                      Page {currentPage} of {totalPages}
+                    </div>
+                  </div>
+                )}
+
+                {/* Desktop and Large Tablet Table Layout */}
+                <div className="hidden xl:block bg-white rounded-lg shadow-md overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Booking ID</th>
+                          <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                          <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Check-in</th>
+                          <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                          <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                          <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">People</th>
+                          <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment Details</th>
+                          <th className="px-4 xl:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {bookings.map((booking, index) => (
+                          <tr key={`desktop-${booking._id}-${index}`} className="hover:bg-gray-50 transition-colors">
+                            <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
+                              <div className="text-sm font-bold text-blue-600">{booking.bookingId || 'N/A'}</div>
+                            </td>
+                            <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
+                              <div className="text-sm font-medium text-gray-900 max-w-32 xl:max-w-none truncate">{booking.fullName || booking.name}</div>
+                              <div className="text-sm text-gray-500 max-w-32 xl:max-w-none truncate">{booking.phoneNumber || booking.phone}</div>
+                            </td>
+                            <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
+                              <div className="text-sm text-gray-900">
+                                {formatDate(booking.date || booking.checkIn)}
+                              </div>
+                              <div className="text-sm text-gray-500">
+                                {formatTime(booking.checkInTime, booking.checkIn)}
+                              </div>
+                            </td>
+                            <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
+                              <span className={`px-2 py-1 text-xs rounded-full ${booking.status === 'approved' ? 'bg-green-100 text-green-800' :
+                                booking.status === 'notAccepted' ? 'bg-red-100 text-red-800' :
+                                  booking.status === 'done' ? 'bg-blue-100 text-blue-800' :
+                                    'bg-yellow-100 text-yellow-800'
+                                }`}>
+                                {formatStatus(booking.status || 'pending')}
+                              </span>
+                            </td>
+                            <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
+                              <span className={`px-3 py-1 text-xs rounded-full font-medium ${getBookingType(booking) === 'Online' ? 'bg-purple-100 text-purple-800' : 'bg-orange-100 text-orange-800'
+                                }`}>
+                                {getBookingType(booking)}
+                              </span>
+                            </td>
+                            <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
+                              <div className="flex items-center space-x-2">
+                                <span className="px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                  {getGuestCount(booking)} {getGuestCount(booking) === 1 ? 'person' : 'people'}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-4 xl:px-6 py-4">
+                              {getBookingType(booking) === 'Online' && booking.totalAmount === undefined ? (
+                                <div className="bg-blue-50 rounded-lg p-2 xl:p-3 border border-blue-200 max-w-xs">
+                                  <div className="text-sm font-medium text-gray-900 mb-1">
+                                    Total: <span className="text-green-600">Rs.{getTotalAmount(booking)}</span>
+                                  </div>
+                                  <div className="text-xs text-blue-600">
+                                    {getGuestCount(booking)} person(s) × Rs.500 (2hrs)
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="space-y-1 max-w-xs">
+                                  <div className="text-sm font-medium text-gray-900">
+                                    Total: <span className="text-green-600">Rs.{getTotalAmount(booking)}</span>
+                                  </div>
+                                  <div className="text-xs text-gray-600">
+                                    Advance: <span className="font-medium text-blue-600">Rs.{getAdvanceAmount(booking)}</span>
+                                  </div>
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-4 xl:px-6 py-4 whitespace-nowrap">
+                              <div className="flex space-x-2">
+                                <button
+                                  onClick={() => viewDetails(booking)}
+                                  className="bg-blue-500 text-white px-3 py-1 rounded-md text-xs hover:bg-blue-600 transition-colors"
+                                >
+                                  View
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
-            )}
+
+                {/* Pagination Controls */}
+                {totalPages > 1 && (
+                  <div className="mt-6 flex flex-col sm:flex-row justify-between items-center space-y-3 sm:space-y-0 bg-white rounded-lg shadow-md p-4">
+                    {/* Items per page selector */}
+                    <div className="flex items-center space-x-2 text-sm">
+                      <label className="text-gray-700">Items per page:</label>
+                      <select
+                        value={itemsPerPage}
+                        onChange={(e) => {
+                          setItemsPerPage(Number(e.target.value));
+                          setCurrentPage(1);
+                        }}
+                        className="px-2 py-1 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      >
+                        <option value={5}>5</option>
+                        <option value={10}>10</option>
+                        <option value={25}>25</option>
+                        <option value={50}>50</option>
+                      </select>
+                    </div>
+
+                    {/* Pagination buttons */}
+                    <div className="flex items-center space-x-1">
+                      <button
+                        onClick={() => setCurrentPage(1)}
+                        disabled={currentPage === 1}
+                        className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
+                      >
+                        First
+                      </button>
+                      <button
+                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                        disabled={currentPage === 1}
+                        className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
+                      >
+                        Previous
+                      </button>
+
+                      {/* Page numbers */}
+                      <div className="flex items-center space-x-1">
+                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                          let pageNum;
+                          if (totalPages <= 5) {
+                            pageNum = i + 1;
+                          } else if (currentPage <= 3) {
+                            pageNum = i + 1;
+                          } else if (currentPage >= totalPages - 2) {
+                            pageNum = totalPages - 4 + i;
+                          } else {
+                            pageNum = currentPage - 2 + i;
+                          }
+
+                          return (
+                            <button
+                              key={pageNum}
+                              onClick={() => setCurrentPage(pageNum)}
+                              className={`px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm rounded-md ${currentPage === pageNum
+                                ? 'bg-blue-500 text-white'
+                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                }`}
+                            >
+                              {pageNum}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                        disabled={currentPage === totalPages}
+                        className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
+                      >
+                        Next
+                      </button>
+                      <button
+                        onClick={() => setCurrentPage(totalPages)}
+                        disabled={currentPage === totalPages}
+                        className="px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm bg-gray-100 text-gray-600 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200"
+                      >
+                        Last
+                      </button>
+                    </div>
+
+                    {/* Page info */}
+                    <div className="text-sm text-gray-600">
+                      Page {currentPage} of {totalPages}
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </>
@@ -979,7 +975,7 @@ const BookingsList = () => {
                     </span>
                   )}
                 </h4>
-                
+
                 {getBookingType(currentBookingDetails) === 'Online' && currentBookingDetails.totalAmount === undefined ? (
                   <div className="bg-blue-50 rounded-xl p-3 sm:p-4 md:p-6 border border-blue-200 mb-4">
                     <div className="text-blue-800 font-medium mb-3 text-center text-sm sm:text-base">
@@ -1025,7 +1021,7 @@ const BookingsList = () => {
                       <div className="bg-white p-3 rounded-lg text-center">
                         <p className="text-xs sm:text-sm text-gray-600">Payment Status</p>
                         <p className="text-sm sm:text-lg font-semibold text-green-600">
-                          {getTotalAmount(currentBookingDetails) > 0 ? 
+                          {getTotalAmount(currentBookingDetails) > 0 ?
                             Math.round(((getAdvanceAmount(currentBookingDetails)) / getTotalAmount(currentBookingDetails)) * 100) : 0
                           }% Paid
                         </p>
@@ -1034,12 +1030,12 @@ const BookingsList = () => {
                     {/* Payment Progress Bar */}
                     <div className="mt-4">
                       <div className="w-full bg-gray-200 rounded-full h-2 sm:h-3">
-                        <div 
+                        <div
                           className="bg-green-500 h-2 sm:h-3 rounded-full transition-all duration-500"
-                          style={{ 
-                            width: `${getTotalAmount(currentBookingDetails) > 0 ? 
+                          style={{
+                            width: `${getTotalAmount(currentBookingDetails) > 0 ?
                               Math.max(((getAdvanceAmount(currentBookingDetails)) / getTotalAmount(currentBookingDetails)) * 100, 5) : 0
-                            }%` 
+                              }%`
                           }}
                         ></div>
                       </div>
@@ -1086,9 +1082,8 @@ const BookingsList = () => {
                     <div>
                       <label className="block text-xs sm:text-sm font-medium text-gray-700">Booking Type</label>
                       <div className="bg-white p-2 rounded border">
-                        <span className={`px-3 py-1 text-xs sm:text-sm rounded-full font-medium ${
-                          getBookingType(currentBookingDetails) === 'Online' ? 'bg-purple-100 text-purple-800' : 'bg-orange-100 text-orange-800'
-                        }`}>
+                        <span className={`px-3 py-1 text-xs sm:text-sm rounded-full font-medium ${getBookingType(currentBookingDetails) === 'Online' ? 'bg-purple-100 text-purple-800' : 'bg-orange-100 text-orange-800'
+                          }`}>
                           {getBookingType(currentBookingDetails)}
                         </span>
                       </div>
@@ -1118,12 +1113,11 @@ const BookingsList = () => {
                     <div>
                       <label className="block text-xs sm:text-sm font-medium text-gray-700">Booking Status</label>
                       <div className="bg-white p-2 rounded border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                        <span className={`px-3 py-1 text-xs sm:text-sm rounded-full font-medium self-start ${
-                          currentBookingDetails.status === 'approved' ? 'bg-green-100 text-green-800' :
+                        <span className={`px-3 py-1 text-xs sm:text-sm rounded-full font-medium self-start ${currentBookingDetails.status === 'approved' ? 'bg-green-100 text-green-800' :
                           currentBookingDetails.status === 'notAccepted' ? 'bg-red-100 text-red-800' :
-                          currentBookingDetails.status === 'done' ? 'bg-blue-100 text-blue-800' :
-                          'bg-yellow-100 text-yellow-800'
-                        }`}>
+                            currentBookingDetails.status === 'done' ? 'bg-blue-100 text-blue-800' :
+                              'bg-yellow-100 text-yellow-800'
+                          }`}>
                           {formatStatus(currentBookingDetails.status || 'pending')}
                         </span>
                         <select

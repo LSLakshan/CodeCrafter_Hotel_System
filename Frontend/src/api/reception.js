@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_BASE_URL = "http://localhost:5000/api";
+const API_BASE_URL = import.meta.env.VITE_API_URI;
 
 // Create axios instance with base configuration
 const api = axios.create({
@@ -481,11 +481,11 @@ export const receptionAPI = {
         startTime,
         endTime
       });
-      
+
       if (poolId) {
         params.append('poolId', poolId);
       }
-      
+
       const response = await api.get(`/pool-details/availability?${params}`);
       return response.data;
     } catch (error) {

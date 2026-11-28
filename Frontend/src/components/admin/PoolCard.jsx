@@ -1,6 +1,9 @@
 import React from 'react';
 import { FiClock } from 'react-icons/fi';
 
+const API_URL = import.meta.env.VITE_API_URL;
+const BASE_URL = import.meta.env.VITE_SOCKET_URL;
+
 const PoolCard = ({ pool, onEdit }) => {
   // Calculate availability based on unavailablePeriod and today
   let availabilityText = '';
@@ -30,7 +33,7 @@ const PoolCard = ({ pool, onEdit }) => {
       {pool.images?.[0] && (
         <div className="relative h-48 overflow-hidden">
           <img
-            src={`http://localhost:5000${pool.images[0]}`}
+            src={`${BASE_URL}${pool.images[0]}`}
             alt={`${pool.name}`}
             className="w-full h-full object-cover"
           />
@@ -42,9 +45,8 @@ const PoolCard = ({ pool, onEdit }) => {
       <div className="p-4">
         <div className="flex justify-between items-start mb-2">
           <h3 className="text-lg font-semibold">{pool.name}</h3>
-          <span className={`px-2 py-1 rounded-full text-xs ${
-            isAvailable ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-          }`}>
+          <span className={`px-2 py-1 rounded-full text-xs ${isAvailable ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+            }`}>
             {availabilityText}
           </span>
         </div>

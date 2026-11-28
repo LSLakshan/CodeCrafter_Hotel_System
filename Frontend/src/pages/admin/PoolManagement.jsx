@@ -14,6 +14,8 @@ import {
   Button,
   Typography,
 } from "@mui/material";
+const API_URL = import.meta.env.VITE_API_URL
+const BASE_URL = import.meta.env.VITE_SOCKET_URL
 
 const PoolManagement = () => {
   const [pools, setPools] = useState([]);
@@ -45,7 +47,7 @@ const PoolManagement = () => {
   const fetchPools = async () => {
     try {
       setLoading(true);
-      const response = await axios.get("http://localhost:5000/api/pools");
+      const response = await axios.get(`${API_URL}/pools`);
       setPools(response.data);
     } catch (error) {
       handleError(error, "Failed to fetch pools");
@@ -112,7 +114,7 @@ const PoolManagement = () => {
 
     if (index < previewImages.length - newImages.length) {
       const imagePath = previewImages[index].replace(
-        "http://localhost:5000",
+        `${BASE_URL}`,
         ""
       );
       setDeletedImages([...deletedImages, imagePath]);
@@ -177,13 +179,13 @@ const PoolManagement = () => {
 
       if (isEditing) {
         await axios.put(
-          `http://localhost:5000/api/pools/update/${selectedPool._id}`,
+          `${API_URL}/pools/update/${selectedPool._id}`,
           formData,
           { headers: { "Content-Type": "multipart/form-data" } }
         );
         enqueueSnackbar("Pool updated successfully", { variant: "success" });
       } else {
-        await axios.post("http://localhost:5000/api/pools/add", formData, {
+        await axios.post(`${API_URL}/pools/add`, formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
         enqueueSnackbar("Pool added successfully", { variant: "success" });
@@ -209,18 +211,18 @@ const PoolManagement = () => {
       pricePerPersonHour: pool.pricePerPersonHour?.toString() || "",
       unavailablePeriod: pool.unavailablePeriod
         ? {
-            start: pool.unavailablePeriod.start
-              ? pool.unavailablePeriod.start.slice(0, 10)
-              : "",
-            end: pool.unavailablePeriod.end
-              ? pool.unavailablePeriod.end.slice(0, 10)
-              : "",
-          }
+          start: pool.unavailablePeriod.start
+            ? pool.unavailablePeriod.start.slice(0, 10)
+            : "",
+          end: pool.unavailablePeriod.end
+            ? pool.unavailablePeriod.end.slice(0, 10)
+            : "",
+        }
         : { start: "", end: "" },
       images: [],
     });
     setSelectedPool(pool);
-    setPreviewImages(pool.images.map((img) => `http://localhost:5000${img}`));
+    setPreviewImages(pool.images.map((img) => `${BASE_URL}${img}`));
     setShowForm(true);
     setIsEditing(true);
   };
@@ -229,7 +231,7 @@ const PoolManagement = () => {
     try {
       setLoading(true);
       await axios.delete(
-        `http://localhost:5000/api/pools/delete/${selectedPool._id}`
+        `${API_URL}/pools/delete/${selectedPool._id}`
       );
       enqueueSnackbar("Pool deleted successfully", { variant: "success" });
       fetchPools();

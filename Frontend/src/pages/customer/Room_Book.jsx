@@ -4,6 +4,8 @@ import Navbar from "../../components/Navbar";
 import { useNavigate } from "react-router-dom"; // Import useNavigate
 import { jwtDecode } from "jwt-decode";
 import { useAuth } from "../../context/UserAuthContext";
+const BASE_URL = import.meta.env.VITE_SOCKET_URL;
+const API_URL = import.meta.env.VITE_API_URL;
 
 const Room_Book = () => {
   const navigate = useNavigate(); // Initialize navigate
@@ -44,7 +46,7 @@ const Room_Book = () => {
         setLoading(true);
         setError(null);
 
-        let fetchUrl = "http://localhost:5000/api/rooms";
+        let fetchUrl = `${API_URL}/rooms`;
 
         if (bookingDates.checkIn && bookingDates.checkOut) {
           // Ensure we're working with Date objects
@@ -65,7 +67,7 @@ const Room_Book = () => {
             checkIn: checkIn.toISOString(),
             checkOut: adjustedCheckOut.toISOString(),
           });
-          fetchUrl = `http://localhost:5000/api/rooms/available?${params}`;
+          fetchUrl = `${API_URL}/rooms/available?${params}`;
 
           console.log("Fetching rooms with URL:", fetchUrl);
         }
@@ -395,10 +397,9 @@ const Room_Book = () => {
                 disabled={disabled}
                 className={`
                   p-2 text-sm rounded-lg transition-all relative
-                  ${
-                    disabled
-                      ? "text-gray-300 cursor-not-allowed"
-                      : "hover:bg-blue-100 cursor-pointer"
+                  ${disabled
+                    ? "text-gray-300 cursor-not-allowed"
+                    : "hover:bg-blue-100 cursor-pointer"
                   }
                   ${selected ? "bg-blue-600 text-white hover:bg-blue-700" : ""}
                   ${inRange && !selected ? "bg-blue-100 text-blue-700" : ""}
@@ -570,7 +571,7 @@ const Room_Book = () => {
 
       // Send to backend with multipart/form-data
       const response = await axios.post(
-        "http://localhost:5000/api/bookings",
+        `${API_URL}/bookings`,
         formData,
         {
           headers: {
@@ -832,11 +833,11 @@ const Room_Book = () => {
                     value={
                       bookingDates.checkIn
                         ? bookingDates.checkIn.toLocaleDateString("en-US", {
-                            weekday: "short",
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                          })
+                          weekday: "short",
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })
                         : "Select check-in date"
                     }
                     className="w-full px-4 py-2 border rounded-lg bg-gray-50 text-gray-700"
@@ -872,11 +873,11 @@ const Room_Book = () => {
                     value={
                       bookingDates.checkOut
                         ? bookingDates.checkOut.toLocaleDateString("en-US", {
-                            weekday: "short",
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                          })
+                          weekday: "short",
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })
                         : "Select check-out date"
                     }
                     className="w-full px-4 py-2 border rounded-lg bg-gray-50 text-gray-700"
@@ -1169,11 +1170,11 @@ const Room_Book = () => {
                   value={
                     bookingDates.checkIn
                       ? bookingDates.checkIn.toLocaleDateString("en-US", {
-                          weekday: "short",
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        })
+                        weekday: "short",
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })
                       : "Select check-in date"
                   }
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-700"
@@ -1207,11 +1208,11 @@ const Room_Book = () => {
                   value={
                     bookingDates.checkOut
                       ? bookingDates.checkOut.toLocaleDateString("en-US", {
-                          weekday: "short",
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        })
+                        weekday: "short",
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })
                       : "Select check-out date"
                   }
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-700"
@@ -1372,15 +1373,14 @@ const Room_Book = () => {
             {filteredRooms.map((room) => (
               <div
                 key={room._id}
-                className={`bg-white rounded-xl shadow-lg overflow-hidden transition-all hover:shadow-xl ${
-                  room.roomStatus !== "Available" ? "opacity-70" : ""
-                }`}
+                className={`bg-white rounded-xl shadow-lg overflow-hidden transition-all hover:shadow-xl ${room.roomStatus !== "Available" ? "opacity-70" : ""
+                  }`}
               >
                 {/* Room Image */}
                 <div className="h-64 bg-gray-200 flex items-center justify-center relative">
                   {room.images && room.images.length > 0 ? (
                     <img
-                      src={`http://localhost:5000${room.images[0]}`}
+                      src={`${BASE_URL}${room.images[0]}`}
                       alt={`Room ${room.roomNumber}`}
                       className="w-full h-full object-cover"
                     />
@@ -1396,11 +1396,10 @@ const Room_Book = () => {
                   <div className="flex justify-between items-start mb-2">
                     <h3 className="text-xl font-bold">{room.type} Room</h3>
                     <span
-                      className={`px-3 py-1 rounded-full text-sm ${
-                        room.roomStatus === "Available"
-                          ? "bg-green-100 text-green-800"
-                          : "bg-red-100 text-red-800"
-                      }`}
+                      className={`px-3 py-1 rounded-full text-sm ${room.roomStatus === "Available"
+                        ? "bg-green-100 text-green-800"
+                        : "bg-red-100 text-red-800"
+                        }`}
                     >
                       {room.roomStatus}
                     </span>
@@ -1436,11 +1435,10 @@ const Room_Book = () => {
                   <button
                     onClick={() => handleBookNow(room)}
                     disabled={room.roomStatus !== "Available"}
-                    className={`w-full text-center px-6 py-2 rounded-lg font-semibold transition-colors ${
-                      room.roomStatus === "Available"
-                        ? "bg-blue-600 hover:bg-gray-700 text-white"
-                        : "bg-gray-300 text-gray-500 cursor-not-allowed"
-                    }`}
+                    className={`w-full text-center px-6 py-2 rounded-lg font-semibold transition-colors ${room.roomStatus === "Available"
+                      ? "bg-blue-600 hover:bg-gray-700 text-white"
+                      : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                      }`}
                   >
                     {room.roomStatus === "Available"
                       ? "Book Now"

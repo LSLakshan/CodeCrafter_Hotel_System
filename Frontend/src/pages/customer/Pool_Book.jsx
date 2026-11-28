@@ -3,6 +3,8 @@ import axios from "axios";
 //
 import Navbar from "../../components/Navbar";
 import { useAuth } from "../../context/UserAuthContext";
+const API_URL = import.meta.env.VITE_API_URL;
+const BASE_URL = import.meta.env.VITE_SOCKET_URL;
 
 const Pool_Book = () => {
   const { user } = useAuth(); // Get authenticated user data
@@ -19,7 +21,7 @@ const Pool_Book = () => {
   useEffect(() => {
     const fetchPools = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/pools");
+        const res = await axios.get(`${API_URL}/pools`);
         const availablePools = res.data.filter(
           (pool) => pool.poolStatus === "Available"
         );
@@ -65,7 +67,7 @@ const Pool_Book = () => {
 
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/pool-booking/${poolId}/${selectedDate}`
+        `${API_URL}/pool-booking/${poolId}/${selectedDate}`
       );
       const totalGuests = res.data.totalGuests || 0;
       const poolCapacity =
@@ -268,7 +270,7 @@ const Pool_Book = () => {
 
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/pool-booking/${pool._id}/${data.date}`
+        `${API_URL}/pool-booking/${pool._id}/${data.date}`
       );
       const existingCount = res.data.totalGuests || 0;
 
@@ -322,7 +324,7 @@ const Pool_Book = () => {
       });
 
       const response = await axios.post(
-        "http://localhost:5000/api/pool-booking",
+        `${API_URL}/pool-booking`,
         bookingForm,
         {
           headers: {
@@ -401,7 +403,7 @@ const Pool_Book = () => {
             <div className="md:flex">
               {pool.images.length > 0 ? (
                 <img
-                  src={`http://localhost:5000${pool.images[0]}`}
+                  src={`${BASE_URL}${pool.images[0]}`}
                   alt="Pool"
                   className="w-full md:w-1/2 h-195 object-cover"
                 />
@@ -446,19 +448,17 @@ const Pool_Book = () => {
 
                     {/* Status Card */}
                     <div
-                      className={`rounded-lg p-4 border-l-4 ${
-                        pool.poolStatus === "Available"
+                      className={`rounded-lg p-4 border-l-4 ${pool.poolStatus === "Available"
                           ? "bg-green-50 border-green-500"
                           : "bg-red-50 border-red-500"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center">
                         <div
-                          className={`mr-3 ${
-                            pool.poolStatus === "Available"
+                          className={`mr-3 ${pool.poolStatus === "Available"
                               ? "text-green-600"
                               : "text-red-600"
-                          }`}
+                            }`}
                         >
                           <svg
                             className="w-6 h-6"
@@ -475,11 +475,10 @@ const Pool_Book = () => {
                         <div>
                           <p className="text-sm text-gray-600">Status</p>
                           <p
-                            className={`text-xl font-bold ${
-                              pool.poolStatus === "Available"
+                            className={`text-xl font-bold ${pool.poolStatus === "Available"
                                 ? "text-green-700"
                                 : "text-red-700"
-                            }`}
+                              }`}
                           >
                             {pool.poolStatus}
                           </p>
@@ -754,11 +753,10 @@ const Pool_Book = () => {
 
                     {bookingStatus[pool._id] && (
                       <p
-                        className={`text-sm mt-2 ${
-                          bookingStatus[pool._id].error
+                        className={`text-sm mt-2 ${bookingStatus[pool._id].error
                             ? "text-red-600"
                             : "text-green-600"
-                        }`}
+                          }`}
                       >
                         {bookingStatus[pool._id].message}
                       </p>

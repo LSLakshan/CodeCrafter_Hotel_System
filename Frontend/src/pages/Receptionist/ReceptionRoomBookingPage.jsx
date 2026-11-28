@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+const API_URL = import.meta.env.VITE_API_URL;
 
 const ReceptionRoomBookingPage = () => {
   const [adminDetails, setAdminDetails] = useState({
@@ -55,7 +56,7 @@ const ReceptionRoomBookingPage = () => {
   const fetchAvailableRooms = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:5000/api/receptionRooms/available",
+        `${API_URL}/receptionRooms/available`,
         {
           params: {
             checkIn: adminDetails.checkIn,
@@ -133,17 +134,17 @@ const ReceptionRoomBookingPage = () => {
     if (!selectedRoomType)
       newErrors.selectedRoomType = "Room type selection is required.";
     if (!selectedRoom) newErrors.selectedRoom = "Room selection is required.";
-    
+
     // AC type is required for all packages and room types
     if (!acType) {
       newErrors.acType = "AC/Non-AC selection is required.";
     }
-    
+
     // Day/Night selection is required for normal package only
     if (packageType === "normal" && !dayNightType) {
       newErrors.dayNightType = "Day/Night selection is required for normal package.";
     }
-    
+
     if (!paymentType) newErrors.paymentType = "Payment type is required.";
 
     setErrors(newErrors);
@@ -182,7 +183,7 @@ const ReceptionRoomBookingPage = () => {
 
   const calculateTotalAmount = () => {
     let amount = 0;
-    
+
     if (packageType === "b/b") {
       // B/B package has fixed prices regardless of AC type and Day/Night
       if (selectedRoomType === "Single Room") {
@@ -330,7 +331,7 @@ const ReceptionRoomBookingPage = () => {
 
     try {
       const response = await axios.post(
-        "http://localhost:5000/api/receptionBookings",
+        `${API_URL}/receptionBookings`,
         bookingData
       );
       setBookingId(response.data.bookingId || response.data.booking._id);
@@ -360,13 +361,13 @@ const ReceptionRoomBookingPage = () => {
   const handleRoomTypeChange = (e) => {
     setSelectedRoomType(e.target.value);
     setSelectedRoom("");
-    
+
     // Don't auto-set AC type, let reception choose manually
     setAcType("");
-    
+
     // Reset Day/Night selection when room type changes
     setDayNightType("");
-    
+
     calculateTotalAmount();
   };
 
@@ -391,7 +392,7 @@ const ReceptionRoomBookingPage = () => {
     if (packageType === "b/b") {
       const prices = {
         "Single Room": "Rs.7,000",
-        "Double Room": "Rs.9,000", 
+        "Double Room": "Rs.9,000",
         "Triple Room": "Rs.11,000",
         "Honeymoon": "Rs.15,000"
       };
@@ -400,7 +401,7 @@ const ReceptionRoomBookingPage = () => {
       const prices = {
         "Single Room": "Rs.11,000",
         "Double Room": "Rs.13,500",
-        "Triple Room": "Rs.15,000", 
+        "Triple Room": "Rs.15,000",
         "Honeymoon": "Rs.18,000"
       };
       return `H/B Fixed Rate: ${prices[selectedRoomType]}`;
@@ -524,7 +525,7 @@ const ReceptionRoomBookingPage = () => {
           <p className="text-center text-blue-100 mt-2 relative z-10">
             Complete your reservation in simple steps
           </p>
-          
+
           {/* Navigation Tabs */}
         </div>
 
@@ -665,8 +666,8 @@ const ReceptionRoomBookingPage = () => {
                       {paymentType === "full"
                         ? "Full Payment"
                         : paymentType === "advance"
-                        ? "Advance Payment"
-                        : "No Payment"}
+                          ? "Advance Payment"
+                          : "No Payment"}
                     </p>
                   </div>
                   <div className="text-center p-3 bg-green-50 rounded-lg">
@@ -703,9 +704,8 @@ const ReceptionRoomBookingPage = () => {
                 ← Back to Edit
               </button>
               <button
-                className={`w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white font-semibold rounded-xl transition-all duration-200 transform hover:scale-105 shadow-lg flex items-center justify-center ${
-                  loading ? "opacity-75" : ""
-                }`}
+                className={`w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white font-semibold rounded-xl transition-all duration-200 transform hover:scale-105 shadow-lg flex items-center justify-center ${loading ? "opacity-75" : ""
+                  }`}
                 onClick={confirmBooking}
                 disabled={loading}
               >
@@ -746,11 +746,10 @@ const ReceptionRoomBookingPage = () => {
                       type="text"
                       name="name"
                       placeholder="Enter guest's full name"
-                      className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all ${
-                        errors.name
+                      className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all ${errors.name
                           ? "border-red-400 bg-red-50"
                           : "border-gray-200 bg-white"
-                      } shadow-sm`}
+                        } shadow-sm`}
                       onChange={handleInputChange}
                       value={adminDetails.name}
                     />
@@ -769,11 +768,10 @@ const ReceptionRoomBookingPage = () => {
                       type="text"
                       name="mobile"
                       placeholder="10 digit mobile number"
-                      className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all ${
-                        errors.mobile
+                      className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all ${errors.mobile
                           ? "border-red-400 bg-red-50"
                           : "border-gray-200 bg-white"
-                      } shadow-sm`}
+                        } shadow-sm`}
                       onChange={handleInputChange}
                       value={adminDetails.mobile}
                     />
@@ -792,11 +790,10 @@ const ReceptionRoomBookingPage = () => {
                       type="email"
                       name="email"
                       placeholder="guest@example.com"
-                      className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all ${
-                        errors.email
+                      className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all ${errors.email
                           ? "border-red-400 bg-red-50"
                           : "border-gray-200 bg-white"
-                      } shadow-sm`}
+                        } shadow-sm`}
                       onChange={handleInputChange}
                       value={adminDetails.email}
                     />
@@ -815,11 +812,10 @@ const ReceptionRoomBookingPage = () => {
                       type="text"
                       name="whatsapp"
                       placeholder="10 digit WhatsApp number"
-                      className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all ${
-                        errors.whatsapp
+                      className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all ${errors.whatsapp
                           ? "border-red-400 bg-red-50"
                           : "border-gray-200 bg-white"
-                      } shadow-sm`}
+                        } shadow-sm`}
                       onChange={handleInputChange}
                       value={adminDetails.whatsapp}
                     />
@@ -846,11 +842,10 @@ const ReceptionRoomBookingPage = () => {
                       <input
                         type="datetime-local"
                         name="checkIn"
-                        className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${
-                          errors.checkIn
+                        className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${errors.checkIn
                             ? "border-red-400 bg-red-50"
                             : "border-gray-200 bg-white"
-                        } shadow-sm`}
+                          } shadow-sm`}
                         onChange={handleInputChange}
                         value={adminDetails.checkIn}
                         min={new Date().toISOString().slice(0, 16)}
@@ -869,11 +864,10 @@ const ReceptionRoomBookingPage = () => {
                       <input
                         type="datetime-local"
                         name="checkOut"
-                        className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${
-                          errors.checkOut
+                        className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${errors.checkOut
                             ? "border-red-400 bg-red-50"
                             : "border-gray-200 bg-white"
-                        } shadow-sm`}
+                          } shadow-sm`}
                         onChange={handleInputChange}
                         value={adminDetails.checkOut}
                         min={
@@ -894,11 +888,10 @@ const ReceptionRoomBookingPage = () => {
                       Package Type *
                     </label>
                     <select
-                      className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${
-                        errors.packageType
+                      className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${errors.packageType
                           ? "border-red-400 bg-red-50"
                           : "border-gray-200 bg-white"
-                      } shadow-sm`}
+                        } shadow-sm`}
                       value={packageType}
                       onChange={handlePackageChange}
                     >
@@ -927,11 +920,10 @@ const ReceptionRoomBookingPage = () => {
                         Room Type *
                       </label>
                       <select
-                        className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${
-                          errors.selectedRoomType
+                        className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${errors.selectedRoomType
                             ? "border-red-400 bg-red-50"
                             : "border-gray-200 bg-white"
-                        } shadow-sm`}
+                          } shadow-sm`}
                         value={selectedRoomType}
                         onChange={handleRoomTypeChange}
                       >
@@ -953,11 +945,10 @@ const ReceptionRoomBookingPage = () => {
                         AC Type *
                       </label>
                       <select
-                        className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${
-                          errors.acType
+                        className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${errors.acType
                             ? "border-red-400 bg-red-50"
                             : "border-gray-200 bg-white"
-                        } shadow-sm`}
+                          } shadow-sm`}
                         value={acType}
                         onChange={(e) => setAcType(e.target.value)}
                       >
@@ -980,11 +971,10 @@ const ReceptionRoomBookingPage = () => {
                         Day/Night Selection *
                       </label>
                       <select
-                        className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${
-                          errors.dayNightType
+                        className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${errors.dayNightType
                             ? "border-red-400 bg-red-50"
                             : "border-gray-200 bg-white"
-                        } shadow-sm`}
+                          } shadow-sm`}
                         value={dayNightType}
                         onChange={(e) => setDayNightType(e.target.value)}
                       >
@@ -1005,11 +995,10 @@ const ReceptionRoomBookingPage = () => {
                       Room Number *
                     </label>
                     <select
-                      className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${
-                        errors.selectedRoom
+                      className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all ${errors.selectedRoom
                           ? "border-red-400 bg-red-50"
                           : "border-gray-200 bg-white"
-                      } shadow-sm ${!selectedRoomType ? "opacity-50" : ""}`}
+                        } shadow-sm ${!selectedRoomType ? "opacity-50" : ""}`}
                       value={selectedRoom}
                       onChange={handleRoomChange}
                       disabled={!selectedRoomType}
@@ -1095,11 +1084,10 @@ const ReceptionRoomBookingPage = () => {
                     Payment Type *
                   </label>
                   <select
-                    className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all ${
-                      errors.paymentType
+                    className={`w-full p-4 border-2 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all ${errors.paymentType
                         ? "border-red-400 bg-red-50"
                         : "border-gray-200 bg-white"
-                    } shadow-sm`}
+                      } shadow-sm`}
                     value={paymentType}
                     onChange={handlePaymentTypeChange}
                   >

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+const API_URL = import.meta.env.VITE_API_URL
 
 // Icons (using simple SVG icons for modern look)
 const UserIcon = () => (
@@ -275,7 +276,7 @@ const BookingForm = ({ onSuccess, success }) => {
     }
 
     try {
-      await axios.post("http://localhost:5000/api/poolBookings", {
+      await axios.post(`${API_URL}/poolBookings`, {
         ...formData,
         advanceAmount:
           formData.paymentType === "advance"
@@ -605,11 +606,11 @@ const BookingForm = ({ onSuccess, success }) => {
 
                 {(formData.paymentType === "advance" ||
                   formData.paymentType === "full") && (
-                  <div className="flex justify-between text-blue-700 font-medium">
-                    <span>Amount Due:</span>
-                    <span>Rs.{pricing.reduceAmount}</span>
-                  </div>
-                )}
+                    <div className="flex justify-between text-blue-700 font-medium">
+                      <span>Amount Due:</span>
+                      <span>Rs.{pricing.reduceAmount}</span>
+                    </div>
+                  )}
               </div>
             </div>
 

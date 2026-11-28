@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { jwtDecode } from "jwt-decode";
+const API_URL = import.meta.env.VITE_API_URL
 
 const MyPoolBookings = () => {
   const navigate = useNavigate();
@@ -56,11 +57,11 @@ const MyPoolBookings = () => {
 
         // Fetch pool bookings from backend
         const response = await axios.get(
-          `http://localhost:5000/api/pool-booking/user/${userId}`
+          `${API_URL}/pool-booking/user/${userId}`
         );
         console.log(
           "API URL called:",
-          `http://localhost:5000/api/pool-booking/user/${userId}`
+          `${API_URL}/pool-booking/user/${userId}`
         );
         console.log("Received pool bookings:", response.data);
 

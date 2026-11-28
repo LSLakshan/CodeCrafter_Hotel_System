@@ -13,15 +13,16 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import EventDetailsModal from "../../components/events/EventDetailsModal";
+const API_URL = import.meta.env.VITE_API_URL
 
 
 const localizer = dateFnsLocalizer({
-    format,
-    parse,
-    startOfWeek,
-    getDay,
-    locales: { 'en-US': enUS } // Make sure this matches your import
-  });
+  format,
+  parse,
+  startOfWeek,
+  getDay,
+  locales: { 'en-US': enUS } // Make sure this matches your import
+});
 
 const ReservationManagement = () => {
   const [reservations, setReservations] = useState([]);
@@ -44,7 +45,7 @@ const ReservationManagement = () => {
     try {
       setLoading(true);
       // Fetch room bookings (online bookings)
-      const roomRes = await axios.get('http://localhost:5000/api/admin/bookings/pending'); // adjust endpoint if needed
+      const roomRes = await axios.get(`${API_URL}/admin/bookings/pending`); // adjust endpoint if needed
       const roomEvents = roomRes.data.map(booking => ({
         id: booking._id,
         title: `${booking.fullName} - Room ${booking.roomNumber} (Room)`,
@@ -56,7 +57,7 @@ const ReservationManagement = () => {
       }));
 
       // Fetch event bookings (same source used by EventList.jsx)
-      const eventRes = await axios.get('http://localhost:5000/api/events');
+      const eventRes = await axios.get(`${API_URL}/events`);
       const eventEvents = eventRes.data.map(event => ({
         id: event._id,
         title: `${event.eventId ? event.eventId + ' - ' : ''}${event.name} - ${event.eventType} (Event)`,
@@ -84,7 +85,7 @@ const ReservationManagement = () => {
     try {
       setLoading(true);
       await axios.put(
-        `http://localhost:5000/api/reservations/update/${selectedReservation._id}`,
+        `${API_URL}/reservations/update/${selectedReservation._id}`,
         { status: newStatus }
       );
       enqueueSnackbar(`Reservation ${newStatus} successfully`, { variant: 'success' });
@@ -99,10 +100,10 @@ const ReservationManagement = () => {
 
   const handleDelete = async () => {
     if (!window.confirm('Are you sure you want to delete this reservation?')) return;
-    
+
     try {
       setLoading(true);
-      await axios.delete(`http://localhost:5000/api/reservations/delete/${selectedReservation._id}`);
+      await axios.delete(`${API_URL}/reservations/delete/${selectedReservation._id}`);
       enqueueSnackbar('Reservation deleted successfully', { variant: 'success' });
       fetchAllEvents(); // Re-fetch all events to remove the deleted one
       setShowModal(false);
@@ -184,35 +185,35 @@ const ReservationManagement = () => {
       <div className="mb-4 flex items-center gap-4">
         <label htmlFor="search-date" className="text-sm font-medium text-gray-700">Search by Date:</label>
         <DatePicker
-            selected={currentDate}
-            onChange={(date) => setCurrentDate(date)}
-            dateFormat="yyyy-MM-dd"
-            className="border rounded px-3 py-1 text-sm"
+          selected={currentDate}
+          onChange={(date) => setCurrentDate(date)}
+          dateFormat="yyyy-MM-dd"
+          className="border rounded px-3 py-1 text-sm"
         />
-        </div>
+      </div>
 
-      
+
       {loading ? (
         <LoadingSpinner />
       ) : (
         <div className="bg-white rounded-lg shadow-lg p-4">
-            <div style={{ height: 700 }}>
-                <Calendar
-                    localizer={localizer}
-                    events={events}
-                    startAccessor="start"
-                    endAccessor="end"
-                    style={{ height: '100%' }}
-                    onSelectEvent={handleSelectEvent}
-                    eventPropGetter={eventStyleGetter}
-                    defaultView="month"
-                    views={['month', 'day']}
-                    date={currentDate}
-                    onNavigate={(date) => setCurrentDate(date)}
-                    view={currentView}
-                    onView={(view) => setCurrentView(view)}
-                />
-            </div>
+          <div style={{ height: 700 }}>
+            <Calendar
+              localizer={localizer}
+              events={events}
+              startAccessor="start"
+              endAccessor="end"
+              style={{ height: '100%' }}
+              onSelectEvent={handleSelectEvent}
+              eventPropGetter={eventStyleGetter}
+              defaultView="month"
+              views={['month', 'day']}
+              date={currentDate}
+              onNavigate={(date) => setCurrentDate(date)}
+              view={currentView}
+              onView={(view) => setCurrentView(view)}
+            />
+          </div>
         </div>
       )}
 
@@ -234,7 +235,7 @@ const ReservationManagement = () => {
                   <FiX size={24} />
                 </button>
               </div>
-              
+
               <div className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
@@ -247,7 +248,7 @@ const ReservationManagement = () => {
                       <p><strong>Phone:</strong> {selectedReservation.user?.phone || 'N/A'}</p>
                     </div>
                   </div>
-                  
+
                   <div>
                     <h5 className="font-medium text-lg flex items-center mb-3">
                       <FiCalendar className="mr-2" /> Reservation Details
@@ -256,29 +257,28 @@ const ReservationManagement = () => {
                       <p><strong>Room:</strong> {selectedReservation.room?.roomNumber || 'N/A'} ({selectedReservation.room?.type || 'N/A'})</p>
                       <p><strong>Dates:</strong> {format(new Date(selectedReservation.checkIn || selectedReservation.checkInDate), 'MMM d, yyyy')} - {format(new Date(selectedReservation.checkOut || selectedReservation.checkOutDate), 'MMM d, yyyy')}</p>
                       <p><strong>Status:</strong>
-                          {selectedReservation.status ? (
-                            <span className={`ml-2 px-2 py-1 rounded-full text-xs ${
-                              selectedReservation.status === 'confirmed' ? 'bg-green-100 text-green-800' :
-                              selectedReservation.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                        {selectedReservation.status ? (
+                          <span className={`ml-2 px-2 py-1 rounded-full text-xs ${selectedReservation.status === 'confirmed' ? 'bg-green-100 text-green-800' :
+                            selectedReservation.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                               'bg-red-100 text-red-800'
                             }`}>
-                              {selectedReservation.status}
-                            </span>
-                          ) : (
-                            <span className="ml-2 px-2 py-1 rounded-full text-xs bg-purple-100 text-purple-800">event</span>
-                          )}
-                        </p>
+                            {selectedReservation.status}
+                          </span>
+                        ) : (
+                          <span className="ml-2 px-2 py-1 rounded-full text-xs bg-purple-100 text-purple-800">event</span>
+                        )}
+                      </p>
                       <p><strong>Total:</strong> ${selectedReservation.totalPrice?.toFixed(2) || '0.00'}</p>
                     </div>
                   </div>
                 </div>
-                
+
                 <div className="mt-6">
                   <h5 className="font-medium text-lg mb-2">Special Requests</h5>
                   <p className="bg-gray-50 p-3 rounded">{selectedReservation.specialRequests || 'No special requests'}</p>
                 </div>
               </div>
-              
+
               <div className="p-4 border-t flex justify-end space-x-3">
                 {selectedReservation.status !== 'confirmed' && (
                   <button
@@ -289,7 +289,7 @@ const ReservationManagement = () => {
                     Confirm
                   </button>
                 )}
-                
+
                 {selectedReservation.status !== 'cancelled' && (
                   <button
                     onClick={() => handleStatusChange('cancelled')}
@@ -299,7 +299,7 @@ const ReservationManagement = () => {
                     Cancel
                   </button>
                 )}
-                
+
                 <button
                   onClick={() => handleDelete()}
                   disabled={loading}
@@ -307,7 +307,7 @@ const ReservationManagement = () => {
                 >
                   Delete
                 </button>
-                
+
                 <button
                   onClick={() => setShowModal(false)}
                   className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"

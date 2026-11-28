@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { useAuth } from "./UserAuthContext";
+const BASE_URL = import.meta.env.VITE_SOCKET_URL
+const API_URL = import.meta.env.VITE_API_URL
 
 const SocketContext = createContext();
 
@@ -38,7 +40,7 @@ export const SocketProvider = ({ children }) => {
           console.log("User:", user);
 
           const response = await fetch(
-            "http://localhost:5000/api/notifications/unread-count",
+            `${API_URL}/notifications/unread-count`,
             {
               headers: {
                 Authorization: `Bearer ${token}`,
@@ -177,7 +179,7 @@ export const SocketProvider = ({ children }) => {
 
         console.log("About to make API call to mark-read endpoint");
         const response = await fetch(
-          "http://localhost:5000/api/notifications/mark-read",
+          `${API_URL}/notifications/mark-read`,
           {
             method: "PUT",
             headers: {
@@ -197,7 +199,7 @@ export const SocketProvider = ({ children }) => {
 
           // Optional: Refetch count to ensure sync
           const countResponse = await fetch(
-            "http://localhost:5000/api/notifications/unread-count",
+            `${API_URL}/notifications/unread-count`,
             {
               headers: {
                 Authorization: `Bearer ${token}`,

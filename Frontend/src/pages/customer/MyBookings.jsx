@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { jwtDecode } from "jwt-decode";
 import { useAuth } from "../../context/UserAuthContext";
+const API_URL = import.meta.env.VITE_API_URL;
+const BASE_URL = import.meta.env.VITE_SOCKET_URL;
 
 const MyBookings = () => {
   const navigate = useNavigate();
@@ -106,7 +108,7 @@ const MyBookings = () => {
         // Test token validity by calling the verify endpoint
         try {
           const verifyResponse = await axios.get(
-            "http://localhost:5000/api/auth/verify",
+            `${API_URL}/auth/verify`,
             {
               headers: { Authorization: `Bearer ${token}` },
             }
@@ -130,7 +132,7 @@ const MyBookings = () => {
 
         // Fetch bookings from backend
         const response = await axios.get(
-          `http://localhost:5000/api/user-bookings/user/${userId}`,
+          `${API_URL}/user-bookings/user/${userId}`,
           {
             headers: { Authorization: `Bearer ${token}` },
           }
@@ -424,9 +426,8 @@ const MyBookings = () => {
                 <div className="bg-gray-50 rounded-lg p-3">
                   <h3 className="font-semibold text-gray-800 mb-2">Receipt</h3>
                   <a
-                    href={`http://localhost:5000${
-                      booking.document || booking.documentPath
-                    }`}
+                    href={`${BASE_URL}${booking.document || booking.documentPath
+                      }`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-blue-600 hover:text-blue-800 underline"

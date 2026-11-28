@@ -3,6 +3,7 @@ import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { X } from "lucide-react";
+const API_URL = import.meta.env.VITE_API_URL;
 
 const BookingsPage = () => {
   const [bookings, setBookings] = useState([]);
@@ -29,7 +30,7 @@ const BookingsPage = () => {
     const fetchBookings = async () => {
       try {
         const response = await axios.get(
-          "http://localhost:5000/api/receptionBookings"
+          `${API_URL}/receptionBookings`
         );
         setBookings(response.data);
         setFilteredBookings(response.data);
@@ -134,7 +135,7 @@ const BookingsPage = () => {
         const guestName = booking.guestDetails?.name || booking.fullName || "";
         const mobile = booking.guestDetails?.mobile || booking.phoneNumber || "";
         const roomNumber = booking.bookingDetails?.roomNumber || booking.roomNumber || "";
-        
+
         return (
           bookingId.toLowerCase().includes(bookingIdFilter.toLowerCase()) ||
           guestName.toLowerCase().includes(bookingIdFilter.toLowerCase()) ||
@@ -231,7 +232,7 @@ const BookingsPage = () => {
         </svg>
       );
     }
-    
+
     if (sortDirection === 'asc') {
       return (
         <svg className="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -249,7 +250,7 @@ const BookingsPage = () => {
 
   // Pagination helper functions
   const totalPages = Math.ceil(filteredBookings.length / bookingsPerPage);
-  
+
   const goToPage = (pageNumber) => {
     setCurrentPage(pageNumber);
   };
@@ -265,7 +266,7 @@ const BookingsPage = () => {
   const getPageNumbers = () => {
     const pageNumbers = [];
     const maxVisiblePages = 5;
-    
+
     if (totalPages <= maxVisiblePages) {
       for (let i = 1; i <= totalPages; i++) {
         pageNumbers.push(i);
@@ -406,10 +407,10 @@ const BookingsPage = () => {
                   <span className="text-sm text-blue-700">
                     <strong>{
                       sortField === 'bookingId' ? 'Booking ID' :
-                      sortField === 'guestName' ? 'Guest Name' :
-                      sortField === 'roomNumber' ? 'Room No' :
-                      sortField === 'checkIn' ? 'Check-In' :
-                      sortField === 'status' ? 'Status' : sortField
+                        sortField === 'guestName' ? 'Guest Name' :
+                          sortField === 'roomNumber' ? 'Room No' :
+                            sortField === 'checkIn' ? 'Check-In' :
+                              sortField === 'status' ? 'Status' : sortField
                     }</strong> ({sortDirection === 'asc' ? 'A-Z' : 'Z-A'})
                   </span>
                   <button
@@ -500,7 +501,7 @@ const BookingsPage = () => {
         {/* Filter Actions */}
         <div className="flex justify-between items-center mt-4">
           <div className="text-sm text-gray-600">
-            Showing {paginatedBookings.length} of {filteredBookings.length} bookings 
+            Showing {paginatedBookings.length} of {filteredBookings.length} bookings
             {filteredBookings.length !== bookings.length && ` (filtered from ${bookings.length} total)`}
             {totalPages > 1 && ` • Page ${currentPage} of ${totalPages}`}
           </div>
@@ -577,11 +578,10 @@ const BookingsPage = () => {
                 </td>
                 <td className="py-3 px-4 border-b">
                   <span
-                    className={`px-2 py-1 rounded-full text-xs ${
-                      booking.bookingType === "online"
+                    className={`px-2 py-1 rounded-full text-xs ${booking.bookingType === "online"
                         ? "bg-blue-100 text-blue-800"
                         : "bg-green-100 text-green-800"
-                    }`}
+                      }`}
                   >
                     {booking.bookingType === "online" ? "Online" : "Reception"}
                   </span>
@@ -617,16 +617,15 @@ const BookingsPage = () => {
                 </td>
                 <td className="py-3 px-4 border-b">
                   <span
-                    className={`px-2 py-1 rounded-full text-xs ${
-                      booking.status === "confirmed"
+                    className={`px-2 py-1 rounded-full text-xs ${booking.status === "confirmed"
                         ? "bg-green-100 text-green-800"
                         : booking.status === "cancelled" ||
                           booking.status === "rejected"
-                        ? "bg-red-100 text-red-800"
-                        : booking.status === "pending"
-                        ? "bg-yellow-100 text-yellow-800"
-                        : "bg-blue-100 text-blue-800"
-                    }`}
+                          ? "bg-red-100 text-red-800"
+                          : booking.status === "pending"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : "bg-blue-100 text-blue-800"
+                      }`}
                   >
                     {booking.status}
                   </span>
@@ -690,11 +689,10 @@ const BookingsPage = () => {
                     <button
                       onClick={goToPreviousPage}
                       disabled={currentPage === 1}
-                      className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                        currentPage === 1
+                      className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === 1
                           ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                           : 'bg-blue-500 text-white hover:bg-blue-600'
-                      }`}
+                        }`}
                     >
                       Previous
                     </button>
@@ -705,13 +703,12 @@ const BookingsPage = () => {
                           key={index}
                           onClick={() => typeof pageNumber === 'number' && goToPage(pageNumber)}
                           disabled={pageNumber === '...'}
-                          className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                            pageNumber === currentPage
+                          className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${pageNumber === currentPage
                               ? 'bg-blue-500 text-white'
                               : pageNumber === '...'
-                              ? 'text-gray-400 cursor-default'
-                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                          }`}
+                                ? 'text-gray-400 cursor-default'
+                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            }`}
                         >
                           {pageNumber}
                         </button>
@@ -721,11 +718,10 @@ const BookingsPage = () => {
                     <button
                       onClick={goToNextPage}
                       disabled={currentPage === totalPages}
-                      className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                        currentPage === totalPages
+                      className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === totalPages
                           ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                           : 'bg-blue-500 text-white hover:bg-blue-600'
-                      }`}
+                        }`}
                     >
                       Next
                     </button>
@@ -750,7 +746,7 @@ const BookingsPage = () => {
                     <span className="text-sm text-gray-600">of {totalPages}</span>
                   </div>
                 </div>
-                
+
                 <div className="mt-4 pt-4 border-t border-gray-100 text-center">
                   <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
                     Use ← → arrow keys to navigate pages
@@ -777,57 +773,53 @@ const BookingsPage = () => {
                     </select>
                   </div>
                 </div>
-                
+
                 <div className="flex justify-center items-center space-x-3">
                   <button
                     onClick={() => goToPage(1)}
                     disabled={currentPage === 1}
-                    className={`px-2 py-1 rounded text-sm ${
-                      currentPage === 1 ? 'text-gray-400' : 'text-blue-500 hover:text-blue-700'
-                    }`}
+                    className={`px-2 py-1 rounded text-sm ${currentPage === 1 ? 'text-gray-400' : 'text-blue-500 hover:text-blue-700'
+                      }`}
                   >
                     First
                   </button>
-                  
+
                   <button
                     onClick={goToPreviousPage}
                     disabled={currentPage === 1}
-                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      currentPage === 1
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === 1
                         ? 'bg-gray-100 text-gray-400'
                         : 'bg-blue-500 text-white hover:bg-blue-600'
-                    }`}
+                      }`}
                   >
                     ← Prev
                   </button>
-                  
+
                   <span className="px-3 py-2 bg-blue-100 text-blue-800 rounded-lg text-sm font-medium">
                     {currentPage}
                   </span>
-                  
+
                   <button
                     onClick={goToNextPage}
                     disabled={currentPage === totalPages}
-                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      currentPage === totalPages
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === totalPages
                         ? 'bg-gray-100 text-gray-400'
                         : 'bg-blue-500 text-white hover:bg-blue-600'
-                    }`}
+                      }`}
                   >
                     Next →
                   </button>
-                  
+
                   <button
                     onClick={() => goToPage(totalPages)}
                     disabled={currentPage === totalPages}
-                    className={`px-2 py-1 rounded text-sm ${
-                      currentPage === totalPages ? 'text-gray-400' : 'text-blue-500 hover:text-blue-700'
-                    }`}
+                    className={`px-2 py-1 rounded text-sm ${currentPage === totalPages ? 'text-gray-400' : 'text-blue-500 hover:text-blue-700'
+                      }`}
                   >
                     Last
                   </button>
                 </div>
-                
+
                 <div className="text-center text-sm text-gray-600">
                   Showing {((currentPage - 1) * bookingsPerPage) + 1}-{Math.min(currentPage * bookingsPerPage, filteredBookings.length)} of {filteredBookings.length}
                 </div>

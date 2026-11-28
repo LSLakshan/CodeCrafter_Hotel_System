@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
+const API_URL = import.meta.env.VITE_API_URL;
 
 export default function BookingDetails() {
   const [booking, setBooking] = useState(null);
@@ -12,7 +13,7 @@ export default function BookingDetails() {
   useEffect(() => {
     if (bookingId) {
       axios
-        .get(`http://localhost:5000/api/receptionBookings/${bookingId}`)
+        .get(`${API_URL}/receptionBookings/${bookingId}`)
         .then((response) => {
           setBooking(response.data);
           setEditData({
@@ -44,7 +45,7 @@ export default function BookingDetails() {
 
   const handleSave = () => {
     axios
-      .patch(`http://localhost:5000/api/receptionBookings/${bookingId}`, {
+      .patch(`${API_URL}/receptionBookings/${bookingId}`, {
         checkIn: new Date(editData.checkIn).toISOString(),
         checkOut: new Date(editData.checkOut).toISOString(),
       })
@@ -61,7 +62,7 @@ export default function BookingDetails() {
 
   const deleteBooking = () => {
     axios
-      .delete(`http://localhost:5000/api/receptionBookings/${bookingId}`)
+      .delete(`${API_URL}/receptionBookings/${bookingId}`)
       .then(() => {
         alert("Booking cancelled successfully.");
         navigate("/receptionist/bookings");
